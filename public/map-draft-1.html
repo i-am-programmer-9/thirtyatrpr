@@ -24,7 +24,7 @@ button:active{box-shadow:inset 0 4px 0 #0005}.lb,.lb:active{box-shadow:none}
 .seg{display:flex;flex:1}.seg button{flex:1;padding:9px 4px}.seg button[aria-pressed=true]{background:var(--ink);color:#1b1d16}
 .bar{display:flex;gap:8px;margin:8px 0}.bar>button{flex:1}
 #res{margin:12px 0;min-height:40px}#res b{font-weight:400;font-size:24px;color:var(--accent)}#res div{color:var(--soft);margin-top:4px}
-details{margin-top:10px}summary{cursor:pointer}details p{margin:8px 0 0;font:13px/1.45 "Avenir Next","Segoe UI",Roboto,sans-serif;color:var(--soft)}
+details{margin-top:10px}summary{cursor:pointer}details p{margin:8px 0 0;font:13px/1.45 "Avenir Next","Segoe UI",Roboto,sans-serif;color:var(--soft)}details ul{margin:8px 0 0;padding:0;list-style:none;font:13px/1.45 "Avenir Next","Segoe UI",Roboto,sans-serif;color:var(--soft)}details li+li{margin-top:6px}details li b{color:var(--ink)}
 #hud{position:fixed;right:20px;top:20px;display:flex;gap:8px;align-items:center;padding:8px 8px 8px 14px}#hud button{white-space:nowrap}#hud span{margin-right:8px;white-space:nowrap}#hud i{font-style:normal;color:var(--accent)}
 #toast{position:fixed;left:50%;top:84px;transform:translateX(-50%);padding:12px 16px;text-align:center;max-width:min(420px,90vw);transition:opacity .2s;pointer-events:none}#toast:empty,#toast.off{opacity:0}
 #zoom{position:fixed;right:20px;bottom:56px;display:flex;flex-direction:column;gap:8px}#zoom button{width:44px;height:44px;padding:0;background:var(--card);box-shadow:0 0 0 4px var(--edge)}
@@ -44,6 +44,16 @@ details{margin-top:10px}summary{cursor:pointer}details p{margin:8px 0 0;font:13p
 <div id="res" aria-live="polite"></div>
 <div class="bar"><button id="go" class="go" disabled>Go!</button><button id="more">More</button><button id="swap" class="x">Swap</button><button id="clear" class="x">Clear</button></div>
 <div class="x"><div class="seg" id="mode"><button data-v="walk" aria-pressed="true">Walk</button><button data-v="drive" aria-pressed="false">Drive</button></div>
+<details id="credits"><summary>Credits</summary>
+<p>A THIRTY@RPR team project.</p>
+<ul>
+<li><b>Piyush</b> had the idea, made the first prototype, and pointed out wrong roads and the missing food places.</li>
+<li><b>Yatharth Shrivastava</b> led this version, and supplied the place names, corrections and close-up screenshots of the blocks.</li>
+<li><b>Arshdeep Singh</b> suggested working from satellite imagery.</li>
+<li><b>dk&amp;dk</b> suggested redrawing the satellite view so it stays sharp when zoomed, then adding details.</li>
+<li><b>Yatharth Garg</b> spotted missing roads.</li>
+<li><b>Abhishek</b> shared a senior&rsquo;s campus map from Iota for reference.</li>
+</ul></details>
 <details><summary>Sources and accuracy</summary>
 <p>Roads, paths, buildings and courts were traced by hand from satellite imagery taken in January 2025 (about 0.5 m per pixel). Expect positions within roughly 5 m. Buildings finished since then may be missing. Chintpurni Hostel and the cafeteria beside Raavi are newer, so their outlines are approximate.</p>
 <p>Shapes of the main blocks follow the roofs seen in that photo. Names come from the institute's ISMP campus map, its 2022-23 infrastructure report, OpenStreetMap and Google Maps listings. Food outlets are placed by their Google pins, which can be off by 10 to 20 m. Residence types are matched from the report by building shape and count.</p>
