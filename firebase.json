@@ -3,6 +3,13 @@
     "public": "public",
     "cleanUrls": true,
     "trailingSlash": false,
+    "redirects": [
+      {
+        "source": "/fr",
+        "destination": "https://docs.google.com/document/d/1bY34jDlP5uINLKTH8oBxOWIvItYlEHXcew5EuSGbYcY/edit",
+        "type": 302
+      }
+    ],
     "ignore": [
       "firebase.json",
       "**/.*",
