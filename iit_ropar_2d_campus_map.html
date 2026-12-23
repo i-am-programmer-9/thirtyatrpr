@@ -984,8 +984,8 @@
        * ========================================================================= */
       const WORLD_W = 1420;
       const WORLD_H = 1140;
-      const SCHEMA_VERSION = 15;
-      const STORAGE_KEY = 'iitrpr_rpg_state_v15';
+      const SCHEMA_VERSION = 16;
+      const STORAGE_KEY = 'iitrpr_rpg_state_v16';
       const PURGED_IDS = new Set(['gym_men', 'nestle_maggi', 'tbif', 'bkg', 'incubation']);
 
       const ANNAPURNA_POLY = [
@@ -1001,8 +1001,8 @@
         { id: 'chintapurni', name: 'Chintapurni Hostel', category: 'Hostel', x: 365, y: 384, rect: [326, 356, 78, 56], icon: '🏠', hours: '24 Hours', subtitle: 'Central Courtyard Block', description: 'Square concrete megablock with recessed emerald-moss courtyard, NW solar panels, and south shade trees.' },
         { id: 'annapurna', name: 'Annapurna Mess', category: 'Food', x: 304, y: 478, poly: ANNAPURNA_POLY, icon: '🍽️', hours: '7:30 AM – 10:00 PM', subtitle: 'Main Student Dining Hall', description: 'Winged-trapezoid central mess connected on the NW directly to the curved main car road and via stairs NE to Chintapurni.' },
         { id: 'small_garden', name: 'Small Garden', category: 'Nature / Garden', x: 368, y: 466, rect: [348, 444, 40, 44], icon: '🌼', hours: 'Open 24 Hours', subtitle: 'Shaded Pocket Park', description: 'Manicured pocket park with curved gravel paths, marigold/rose beds, wooden benches, and butterflies.' },
-        { id: 'cafeteria', name: 'Cafeteria', category: 'Food', x: 419, y: 480, rect: [398, 462, 42, 36], icon: '☕', hours: '8:30 AM – 11:30 PM', subtitle: 'Garden-Side Cafe', description: 'Slate-blue hip-roofed cafe with warm timber patio deck, parasols, and animated coffee steam wisps.' },
-        { id: 'ravi', name: 'Ravi Hostel', category: 'Hostel', x: 517, y: 472, rect: [472, 440, 90, 64], icon: '🏠', hours: '24 Hours', subtitle: 'Three-Wing Chevron Hostel', description: 'Three crisp vertical chevron wings linked by skywalks with rooftop solar strips and an eastern blue reflection pool.' },
+        { id: 'cafeteria', name: 'Cafeteria', category: 'Food', x: 432, y: 480, rect: [411, 462, 42, 36], icon: '☕', hours: '8:30 AM – 11:30 PM', subtitle: 'Garden-Side Cafe', description: 'Slate-blue hip-roofed cafe with warm timber patio deck, parasols, and animated coffee steam wisps.' },
+        { id: 'ravi', name: 'Ravi Hostel', category: 'Hostel', x: 504, y: 472, rect: [459, 440, 90, 64], icon: '🏠', hours: '24 Hours', subtitle: 'Three-Wing Chevron Hostel', description: 'Three crisp vertical chevron wings linked by skywalks with rooftop solar strips and an eastern blue reflection pool.' },
         { id: 'sac', name: 'SAC', category: 'Hangout', x: 496, y: 380, rect: [470, 352, 52, 56], icon: '🎭', hours: '7:00 AM – 11:00 PM', subtitle: 'Student Activity Centre', description: 'Student clubs, music, and recreation hub situated cleanly east of the SAC west avenue.' },
         { id: 'rose_garden', name: 'Rose Garden', category: 'Nature / Garden', x: 556, y: 376, rect: [532, 352, 48, 48], icon: '🌹', hours: 'Open 24 Hours', subtitle: 'Fountain & Hedge Garden', description: 'Clipped green hedges, cream stone cross/diagonal paths, shimmering central fountain, and drifting rose petals.' },
 
@@ -1020,7 +1020,7 @@
         { id: 'library', name: 'Nalanda Library', category: 'Academic', x: 804, y: 439, rect: [758, 416, 92, 46], icon: '📚', hours: '8:00 AM – 12:00 AM', subtitle: 'Central Knowledge Hub', description: 'Located behind Auditorium overlooking its rectangular hedged front lawn along the Master E-W Road.' },
         { id: 'workshop', name: 'Workshop', category: 'Academic', x: 662, y: 472, rect: [622, 444, 80, 56], icon: '⚙️', hours: '8:30 AM – 5:30 PM', subtitle: 'Sawtooth Fabrication Bays', description: 'Industrial sawtooth skylight workshop bays north of Ideal / Shivalik Mess.' },
         { id: 'sab', name: 'Super Academic Block (SAB)', category: 'Academic', x: 965, y: 416, rect: [896, 342, 138, 148], icon: '🔬', hours: '8:00 AM – 9:00 PM', subtitle: 'Radial Skylight Megablock', description: 'Grand hollow-square megablock crowned with the iconic skewed radial white tensile star-web skylight canopy.' },
-        { id: 'shiv_mandir', name: 'Shiv Mandir', category: 'Landmark', x: 1100, y: 400, rect: [1066, 292, 24, 24], icon: '🛕', hours: '6:00 AM – 9:00 PM', subtitle: 'Campus Temple', description: 'Stepped temple shikhara with saffron pennant on the lawn east of S. Ramanujan & SAB.' },
+        { id: 'shiv_mandir', name: 'Shiv Mandir', category: 'Landmark', x: 1078, y: 304, rect: [1066, 292, 24, 24], icon: '🛕', hours: '6:00 AM – 9:00 PM', subtitle: 'Campus Temple', description: 'Stepped temple shikhara with saffron pennant on the lawn east of S. Ramanujan & SAB.' },
 
         // --- South Mess, Substation & Residential ---
         { id: 'ess_vi', name: 'ESS-VI', category: 'Landmark', x: 380, y: 575, rect: [348, 556, 64, 38], icon: '⚡', hours: 'Restricted', subtitle: 'Electrical Substation', description: 'Campus electrical substation yard and transformer housing south of the Master E-W Road.' },
@@ -1133,20 +1133,24 @@
         chain([['chenab_sw_jct', 50, 340], ['chenab_s_mid', 172, 342], ['beas_se_jct', 284, 340]], 'small');
         chain([['chenab_sw_jct', 50, 340], ['brah_w_mid', 54, 428], ['brah_sw_jct', 58, 514]], 'small');
         chain([['brah_sw_jct', 58, 514], ['brah_s_mid', 138, 514], ['brah_se_jct', 216, 514]], 'small');
-        chain([['beas_se_jct', 284, 340], ['satluj_s_mid', 370, 340], ['sac_w_satluj', 456, 340]], 'small');
+        // Satluj South road — ok for cars (main)
+        chain([['beas_se_jct', 284, 340], ['satluj_s_mid', 370, 340], ['sac_w_satluj', 456, 340]], 'main');
 
-        // Road going East in front of Annapurna / South of Chintapurni to Ravi & SAC (main)
+        // Road South of Chintapurni (main) -> Pavement in front of Ravi Hostel (small, no cars)
         chain([
           ['ann_nw_jct', 264, 428], ['chinta_s_w', 324, 428], ['chinta_s_stairs', 380, 428],
-          ['sac_sw_jct', 456, 428], ['ravi_nw_top', 494, 428], ['ravi_ne_jct', 578, 428], ['ws_nw_jct', 608, 428]
+          ['sac_sw_jct', 456, 428]
         ], 'main');
+        chain([
+          ['sac_sw_jct', 456, 428], ['ravi_nw_top', 494, 428], ['ravi_ne_jct', 578, 428], ['ws_nw_jct', 608, 428]
+        ], 'small');
 
         // Diagonal Walking-Only Stairs (stairs)
         addNode('ann_stairs_ne', 346, 468);
         addEdge('ann_stairs_ne', 'chinta_s_stairs', 'stairs');
 
-        // SAC West N-S Road (main) & Ravi East N-S Connector (small)
-        chain([['satluj_top_e', 456, 184], ['sac_w_mid', 456, 314], ['sac_w_satluj', 456, 340], ['sac_sw_jct', 456, 428], ['ravi_sw_jct', 456, 518]], 'main');
+        // SAC West N-S Road (main — ends at sac_sw_jct; no road between Cafeteria & Ravi) & Ravi East N-S Connector (small)
+        chain([['satluj_top_e', 456, 184], ['sac_w_mid', 456, 314], ['sac_w_satluj', 456, 340], ['sac_sw_jct', 456, 428]], 'main');
         chain([['ravi_ne_jct', 578, 428], ['ravi_se_jct', 578, 518]], 'small');
 
         // B. Master E-W Spine Road (main) along y=518
@@ -1171,9 +1175,9 @@
         chain([['loc_n_split', 804, 114], ['loc_nw', 748, 114], ['admin_n_w', 748, 184]], 'main');
         chain([['loc_n_split', 804, 114], ['loc_ne', 860, 114], ['admin_n_e', 860, 184]], 'main');
 
-        // Academic Internal Lanes (small)
-        chain([['sac_w_mid', 456, 314], ['chem_s', 536, 314], ['ws_n_top', 608, 314], ['chem_sd_s', 614, 314], ['sd_sen_s', 718, 314], ['aud_w_bollard', 754, 314]], 'small');
-        chain([['aud_e_bollard', 854, 314], ['sab_nw_jct', 880, 314], ['adm_jcb_s', 892, 314], ['jcb_sram_s', 996, 314], ['sab_ne_jct', 1054, 314], ['res_mid_w', 1100, 314]], 'small');
+        // Academic Internal Lanes (y=314 horizontal spine is main / ok for cars)
+        chain([['sac_w_mid', 456, 314], ['chem_s', 536, 314], ['ws_n_top', 608, 314], ['chem_sd_s', 614, 314], ['sd_sen_s', 718, 314], ['aud_w_bollard', 754, 314]], 'main');
+        chain([['aud_e_bollard', 854, 314], ['sab_nw_jct', 880, 314], ['adm_jcb_s', 892, 314], ['jcb_sram_s', 996, 314], ['sab_ne_jct', 1054, 314], ['res_mid_w', 1100, 314]], 'main');
         addEdge('chem_sd_n', 'chem_sd_s', 'small');
         addEdge('sd_sen_n', 'sd_sen_s', 'small');
         addEdge('adm_jcb_n', 'adm_jcb_s', 'small');
@@ -1189,8 +1193,8 @@
         chain([['aud_north', 804, 326], ['aud_e_loop', 856, 352], ['lib_n', 804, 410]], 'footpath');
         chain([['lib_n', 804, 410], ['lib_front_w', 748, 466], ['lib_s_ctr', 804, 518]], 'footpath');
         chain([['lib_n', 804, 410], ['lib_front_e', 860, 466], ['lib_s_ctr', 804, 518]], 'footpath');
-        addEdge('aud_w_bollard', 'aud_plaza_n', 'footpath');
-        addEdge('aud_plaza_n', 'aud_e_bollard', 'footpath');
+        addEdge('aud_w_bollard', 'aud_plaza_n', 'main');
+        addEdge('aud_plaza_n', 'aud_e_bollard', 'main');
         addEdge('sd_sen_s', 'aud_w_loop', 'footpath');
 
         // Faculty & Staff Residential Grids (x: 1100..1270)
@@ -1515,7 +1519,7 @@
 
       // 2 E-Rickshaw shuttles strictly on 'main' car roads
       const SHUTTLE_LOOPS = [
-        [[276, 184], [456, 184], [456, 518], [216, 514], [244, 466], [264, 428], [284, 340], [288, 250]],
+        [[276, 184], [456, 184], [456, 428], [264, 428], [284, 340], [288, 250]],
         [[456, 184], [748, 184], [860, 184], [1054, 184], [1054, 518], [456, 518]]
       ];
       const shuttles = SHUTTLE_LOOPS.map((loop, i) => ({ loop, seg: 0, t: i * 0.35, x: loop[0][0], y: loop[0][1], angle: 0 }));
@@ -1717,7 +1721,7 @@
         }
 
         // Brass-capped bollards at footpath <-> road junctions
-        const bollardIds = ['admin_n_ctr', 'aud_w_bollard', 'aud_e_bollard', 'lib_s_ctr'];
+        const bollardIds = ['admin_n_ctr', 'lib_s_ctr'];
         for (const id of bollardIds) {
           const n = NODES[id]; if (!n) continue;
           for (const ox of [-3.5, 3.5]) {
