@@ -18,6 +18,7 @@
       --warn: #f59e0b;
       --danger: #ef4444;
       --radius: 12px;
+      --topbar-h: 58px;
     }
 
     * {
@@ -31,17 +32,24 @@
       padding: 0;
       width: 100%;
       height: 100%;
+      height: 100dvh;
       overflow: hidden;
+      overscroll-behavior: none;
+      touch-action: manipulation;
       background: #2f5b31;
       color: var(--text);
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       user-select: none;
+      -webkit-user-select: none;
     }
 
     #mapCanvas {
+      position: fixed;
+      inset: 0;
       display: block;
       width: 100vw;
       height: 100vh;
+      height: 100dvh;
       cursor: grab;
       touch-action: none;
     }
@@ -78,9 +86,9 @@
     /* Top Bar */
     #topBar {
       position: fixed;
-      top: 10px;
-      left: 10px;
-      right: 10px;
+      top: calc(10px + env(safe-area-inset-top, 0px));
+      left: calc(10px + env(safe-area-inset-left, 0px));
+      right: calc(10px + env(safe-area-inset-right, 0px));
       z-index: 30;
       display: flex;
       align-items: center;
@@ -101,6 +109,18 @@
       padding: 5px 8px;
       border-radius: 14px;
       flex-wrap: wrap;
+    }
+
+    .bar-group-qv {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      max-width: 100%;
+    }
+
+    .bar-group-qv::-webkit-scrollbar {
+      display: none;
     }
 
     .brand-title {
@@ -131,6 +151,7 @@
       gap: 4px;
       transition: all 0.14s ease;
       white-space: nowrap;
+      touch-action: manipulation;
     }
 
     .btn:hover {
@@ -159,7 +180,7 @@
     /* Bottom HUD Travel Mode Bar */
     #bottomHud {
       position: fixed;
-      bottom: 12px;
+      bottom: calc(12px + env(safe-area-inset-bottom, 0px));
       left: 50%;
       transform: translateX(-50%);
       z-index: 30;
@@ -185,6 +206,8 @@
       align-items: center;
       gap: 5px;
       transition: all 0.15s ease;
+      white-space: nowrap;
+      touch-action: manipulation;
     }
 
     .mode-btn:hover {
@@ -230,8 +253,8 @@
     /* Pavement Legend (Bottom-Left) */
     #legendPanel {
       position: fixed;
-      bottom: 12px;
-      left: 10px;
+      bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+      left: calc(10px + env(safe-area-inset-left, 0px));
       z-index: 28;
       border-radius: 12px;
       overflow: hidden;
@@ -242,20 +265,21 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 8px;
       padding: 6px 10px;
       cursor: pointer;
       font-size: 11px;
       font-weight: 700;
       border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+      touch-action: manipulation;
     }
 
     #legendBody {
       padding: 7px 10px;
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 5px;
       font-size: 10.5px;
-      color: #e2e8f0;
     }
 
     #legendPanel.collapsed #legendBody {
@@ -269,68 +293,109 @@
     .leg-row {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
+      color: #e2e8f0;
     }
 
     .swatch {
-      width: 30px;
-      height: 9px;
+      display: inline-block;
+      width: 22px;
+      height: 8px;
       border-radius: 3px;
       flex-shrink: 0;
-      position: relative;
     }
 
     .swatch-main {
-      background: #515c6c;
-      border: 1.5px solid #333c48;
-    }
-
-    .swatch-main::after {
-      content: "";
-      position: absolute;
-      left: 2px;
-      right: 2px;
-      top: 50%;
-      height: 1.5px;
-      transform: translateY(-50%);
-      background: repeating-linear-gradient(90deg, rgba(226, 232, 240, 0.78) 0 5px, transparent 5px 9px);
+      background-color: #515c6c;
+      border: 1px solid #333c48;
+      background-image: linear-gradient(90deg, rgba(226, 232, 240, 0.68) 50%, transparent 50%);
+      background-size: 8px 1.5px;
+      background-repeat: repeat-x;
+      background-position: center;
     }
 
     .swatch-small {
       background: #bfb6a3;
-      border: 1.5px solid #625c50;
-    }
-
-    .swatch-small::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background: repeating-linear-gradient(90deg, transparent 0 6px, rgba(98, 92, 80, 0.45) 6px 7px);
+      border: 1px solid #625c50;
     }
 
     .swatch-foot {
       background: #e2d7c0;
-      border: 1.5px solid #8b7c65;
-    }
-
-    .swatch-foot::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background: repeating-linear-gradient(90deg, transparent 0 4px, rgba(139, 124, 101, 0.35) 4px 5px);
+      border: 1px solid #8b7c65;
     }
 
     .swatch-stairs {
       background: repeating-linear-gradient(90deg, #d4cbb9 0 3px, #5e584e 3px 6px);
-      border: 1.5px solid #4d473d;
+      border: 1px solid #4d473d;
     }
 
-    /* Minimap (Bottom-Right) */
-    #minimapWrap {
+    /* Right Corner Stack: Zoom Controls + Minimap (Bottom-Right) */
+    #rightCornerStack {
       position: fixed;
-      bottom: 12px;
-      right: 10px;
+      bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+      right: calc(10px + env(safe-area-inset-right, 0px));
       z-index: 28;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    #rightCornerStack>* {
+      pointer-events: auto;
+    }
+
+    #zoomControls {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 12px;
+      overflow: hidden;
+      height: 36px;
+    }
+
+    .zoom-btn {
+      border: none;
+      background: transparent;
+      color: #f8fafc;
+      width: 38px;
+      height: 100%;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.14s ease;
+      touch-action: manipulation;
+    }
+
+    .zoom-btn:hover {
+      background: rgba(51, 65, 85, 0.85);
+    }
+
+    .zoom-btn:active {
+      background: rgba(56, 189, 248, 0.35);
+    }
+
+    .zoom-pct {
+      width: auto;
+      min-width: 52px;
+      padding: 0 8px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #7dd3fc;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .zoom-divider {
+      width: 1px;
+      height: 18px;
+      background: rgba(148, 163, 184, 0.28);
+      flex-shrink: 0;
+    }
+
+    #minimapWrap {
       border-radius: 12px;
       overflow: hidden;
     }
@@ -339,11 +404,13 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 8px;
       padding: 4px 8px;
       font-size: 10.5px;
       font-weight: 700;
       cursor: pointer;
       border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+      touch-action: manipulation;
     }
 
     #minimapCanvas {
@@ -351,6 +418,7 @@
       width: 164px;
       height: 138px;
       cursor: pointer;
+      touch-action: manipulation;
     }
 
     #minimapWrap.collapsed #minimapCanvas {
@@ -364,11 +432,11 @@
     /* Places Drawer */
     #placesDrawer {
       position: fixed;
-      top: 58px;
-      left: 10px;
-      bottom: 72px;
+      top: calc(var(--topbar-h) + 8px);
+      left: calc(10px + env(safe-area-inset-left, 0px));
+      bottom: calc(74px + env(safe-area-inset-bottom, 0px));
       width: 280px;
-      max-width: 86vw;
+      max-width: calc(100vw - 20px);
       z-index: 35;
       border-radius: 14px;
       display: none;
@@ -443,11 +511,11 @@
     /* Building Info Card */
     #infoCard {
       position: fixed;
-      top: 58px;
-      right: 10px;
+      top: calc(var(--topbar-h) + 8px);
+      right: calc(10px + env(safe-area-inset-right, 0px));
       width: 300px;
-      max-width: 90vw;
-      max-height: calc(100vh - 210px);
+      max-width: calc(100vw - 20px);
+      max-height: calc(100dvh - var(--topbar-h) - 216px - env(safe-area-inset-bottom, 0px));
       z-index: 36;
       border-radius: 14px;
       display: none;
@@ -486,10 +554,12 @@
     /* Dev Popover */
     #devPopover {
       position: fixed;
-      top: 58px;
-      right: 10px;
+      top: calc(var(--topbar-h) + 8px);
+      right: calc(10px + env(safe-area-inset-right, 0px));
       width: 256px;
-      max-width: 90vw;
+      max-width: calc(100vw - 20px);
+      max-height: calc(100dvh - var(--topbar-h) - 86px - env(safe-area-inset-bottom, 0px));
+      overflow-y: auto;
       z-index: 38;
       border-radius: 14px;
       padding: 10px 12px;
@@ -503,45 +573,45 @@
       display: flex;
     }
 
-    .bfs-row {
-      display: flex;
-      gap: 4px;
-      flex-wrap: wrap;
-    }
-
-    .badge-ok {
-      font-size: 10px;
-      font-weight: 700;
-      padding: 2px 6px;
-      border-radius: 6px;
-      background: rgba(34, 197, 94, 0.18);
-      border: 1px solid rgba(34, 197, 94, 0.45);
-      color: #86efac;
-    }
-
-    .badge-fail {
-      font-size: 10px;
-      font-weight: 700;
-      padding: 2px 6px;
-      border-radius: 6px;
-      background: rgba(239, 68, 68, 0.18);
-      border: 1px solid rgba(239, 68, 68, 0.45);
-      color: #fca5a5;
-    }
-
     .toggle-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      padding: 4px 0;
       cursor: pointer;
+      color: #e2e8f0;
+    }
+
+    .bfs-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .badge-ok,
+    .badge-fail {
+      font-size: 9.5px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+
+    .badge-ok {
+      background: rgba(34, 197, 94, 0.18);
+      color: #86efac;
+      border: 1px solid rgba(34, 197, 94, 0.35);
+    }
+
+    .badge-fail {
+      background: rgba(239, 68, 68, 0.2);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.4);
     }
 
     /* Toast */
     #toast {
       position: fixed;
-      bottom: 64px;
+      bottom: calc(68px + env(safe-area-inset-bottom, 0px));
       left: 50%;
       transform: translateX(-50%) translateY(10px);
       z-index: 50;
@@ -570,14 +640,134 @@
         display: none !important;
       }
 
+      #topBar {
+        top: calc(6px + env(safe-area-inset-top, 0px));
+        left: calc(6px + env(safe-area-inset-left, 0px));
+        right: calc(6px + env(safe-area-inset-right, 0px));
+        gap: 5px;
+      }
+
+      .bar-group {
+        padding: 4px 6px;
+        border-radius: 12px;
+        gap: 4px;
+      }
+
+      #brandGroup {
+        order: 1;
+      }
+
+      #actionGroup {
+        order: 2;
+        margin-left: auto;
+      }
+
+      .bar-group-qv {
+        order: 3;
+        width: 100%;
+        justify-content: flex-start;
+      }
+
+      .btn {
+        padding: 6px 8px;
+        font-size: 11px;
+        min-height: 32px;
+      }
+
+      .btn-sm {
+        padding: 5px 8px;
+        font-size: 11px;
+        min-height: 30px;
+      }
+
+      #bottomHud {
+        bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+        padding: 5px 7px;
+        gap: 4px;
+        border-radius: 14px;
+      }
+
+      .mode-btn {
+        padding: 7px 9px;
+        font-size: 11px;
+        min-height: 34px;
+      }
+
+      .xp-pill {
+        font-size: 10.5px;
+        padding: 4px 6px;
+      }
+
       #legendPanel {
-        bottom: 66px;
-        min-width: 150px;
+        bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+        left: calc(8px + env(safe-area-inset-left, 0px));
+        min-width: 0;
+        max-width: 56vw;
+      }
+
+      #legendHeader {
+        padding: 6px 9px;
+        font-size: 10.5px;
+      }
+
+      #rightCornerStack {
+        bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+        right: calc(8px + env(safe-area-inset-right, 0px));
+        gap: 6px;
+      }
+
+      #zoomControls {
+        height: 38px;
+      }
+
+      .zoom-btn {
+        width: 40px;
+        font-size: 17px;
+      }
+
+      .zoom-pct {
+        min-width: 48px;
+        font-size: 10.5px;
+        padding: 0 6px;
       }
 
       #minimapCanvas {
-        width: 128px;
+        width: 132px;
         height: 108px;
+      }
+
+      #infoCard {
+        max-height: calc(100dvh - var(--topbar-h) - 122px - env(safe-area-inset-bottom, 0px));
+      }
+
+      #toast {
+        bottom: calc(114px + env(safe-area-inset-bottom, 0px));
+      }
+    }
+
+    @media (max-width: 480px) {
+      #brandGroup .brand-sub {
+        display: none;
+      }
+
+      #infoCard {
+        left: 8px;
+        right: 8px;
+        width: auto;
+        max-width: none;
+      }
+
+      #placesDrawer {
+        left: 8px;
+        right: 8px;
+        width: auto;
+        max-width: none;
+      }
+
+      #devPopover {
+        right: 8px;
+        width: calc(100vw - 16px);
+        max-width: 300px;
       }
     }
   </style>
@@ -589,14 +779,14 @@
 
   <!-- Top Navigation Bar -->
   <div id="topBar">
-    <div class="bar-group glass">
+    <div class="bar-group glass" id="brandGroup">
       <div>
         <div class="brand-title">IIT Ropar Explorer</div>
         <div class="brand-sub">v15 · 1420×1140 Interactive RPG</div>
       </div>
     </div>
 
-    <div class="bar-group glass">
+    <div class="bar-group bar-group-qv glass">
       <button class="btn active" id="qvFaculty" data-qv="faculty">🏡 Faculty &amp; Guest House</button>
       <button class="btn" id="qvHostels" data-qv="hostels">🏠 Hostels</button>
       <button class="btn" id="qvMess" data-qv="mess">🍽️ Chintapurni &amp; Mess</button>
@@ -605,12 +795,12 @@
       <button class="btn" id="qvFull" data-qv="full">🗺️ Full Campus</button>
     </div>
 
-    <div class="bar-group glass">
-      <button class="btn" id="btnOverlay" title="Toggle Red (Car) / Blue (Cycle/Foot) Overlay">🔴🔵 Red / Blue
-        Overlay</button>
+    <div class="bar-group glass" id="actionGroup">
+      <button class="btn" id="btnOverlay" title="Toggle Red (Car) / Blue (Cycle/Foot) Overlay">🔴🔵 <span
+          class="hide-sm">Red / Blue Overlay</span></button>
       <button class="btn" id="btnTime" title="Cycle Day / Sunset / Night">☀️ Day</button>
-      <button class="btn" id="btnPlaces">📍 Places</button>
-      <button class="btn" id="btnDev">⚙️ Dev</button>
+      <button class="btn" id="btnPlaces">📍 <span class="hide-sm">Places</span></button>
+      <button class="btn" id="btnDev">⚙️</button>
     </div>
   </div>
 
@@ -718,17 +908,27 @@
         style="opacity:0.7;">(B)</span></button>
     <button class="mode-btn" id="modeCar" data-mode="car">🚗 Car <span class="hide-sm"
         style="opacity:0.7;">(C)</span></button>
-    <button class="btn btn-sm hide-sm" id="btnHorn" title="Bell / Horn (H)">🔔</button>
+    <button class="btn btn-sm" id="btnHorn" title="Bell / Horn (H)" aria-label="Bell or Horn">🔔</button>
     <span class="xp-pill" id="xpDisplay">⭐ 0 XP</span>
   </div>
 
-  <!-- Collapsible Minimap (Bottom-Right) -->
-  <div id="minimapWrap" class="glass">
-    <div id="minimapHeader">
-      <span>Minimap</span>
-      <span id="minimapArrow">▾</span>
+  <!-- Right Corner Stack: Zoom Controls + Collapsible Minimap -->
+  <div id="rightCornerStack">
+    <div id="zoomControls" class="glass" role="group" aria-label="Map zoom controls">
+      <button class="zoom-btn" id="btnZoomOut" title="Zoom Out (−)" aria-label="Zoom Out">－</button>
+      <div class="zoom-divider"></div>
+      <button class="zoom-btn zoom-pct" id="btnZoomFit" title="Fit Full Campus (0)"
+        aria-label="Fit Full Campus">100%</button>
+      <div class="zoom-divider"></div>
+      <button class="zoom-btn" id="btnZoomIn" title="Zoom In (+)" aria-label="Zoom In">＋</button>
     </div>
-    <canvas id="minimapCanvas" width="164" height="138"></canvas>
+    <div id="minimapWrap" class="glass">
+      <div id="minimapHeader">
+        <span>Minimap</span>
+        <span id="minimapArrow">▾</span>
+      </div>
+      <canvas id="minimapCanvas" width="164" height="138"></canvas>
+    </div>
   </div>
 
   <div id="toast"></div>
@@ -820,7 +1020,7 @@
         { id: 'library', name: 'Nalanda Library', category: 'Academic', x: 804, y: 439, rect: [758, 416, 92, 46], icon: '📚', hours: '8:00 AM – 12:00 AM', subtitle: 'Central Knowledge Hub', description: 'Located behind Auditorium overlooking its rectangular hedged front lawn along the Master E-W Road.' },
         { id: 'workshop', name: 'Workshop', category: 'Academic', x: 662, y: 472, rect: [622, 444, 80, 56], icon: '⚙️', hours: '8:30 AM – 5:30 PM', subtitle: 'Sawtooth Fabrication Bays', description: 'Industrial sawtooth skylight workshop bays north of Ideal / Shivalik Mess.' },
         { id: 'sab', name: 'Super Academic Block (SAB)', category: 'Academic', x: 965, y: 416, rect: [896, 342, 138, 148], icon: '🔬', hours: '8:00 AM – 9:00 PM', subtitle: 'Radial Skylight Megablock', description: 'Grand hollow-square megablock crowned with the iconic skewed radial white tensile star-web skylight canopy.' },
-        { id: 'shiv_mandir', name: 'Shiv Mandir', category: 'Landmark', x: 1078, y: 304, rect: [1066, 292, 24, 24], icon: '🛕', hours: '6:00 AM – 9:00 PM', subtitle: 'Campus Temple', description: 'Stepped temple shikhara with saffron pennant on the lawn east of S. Ramanujan & SAB.' },
+        { id: 'shiv_mandir', name: 'Shiv Mandir', category: 'Landmark', x: 1100, y: 400, rect: [1066, 292, 24, 24], icon: '🛕', hours: '6:00 AM – 9:00 PM', subtitle: 'Campus Temple', description: 'Stepped temple shikhara with saffron pennant on the lawn east of S. Ramanujan & SAB.' },
 
         // --- South Mess, Substation & Residential ---
         { id: 'ess_vi', name: 'ESS-VI', category: 'Landmark', x: 380, y: 575, rect: [348, 556, 64, 38], icon: '⚡', hours: 'Restricted', subtitle: 'Electrical Substation', description: 'Campus electrical substation yard and transformer housing south of the Master E-W Road.' },
@@ -1006,6 +1206,12 @@
         addEdge('fac_l1_w', 'fac_l1_e', 'small');
         addEdge('stf_l1_w', 'stf_l1_e', 'small');
         addEdge('se_l1_w', 'se_l1_e', 'small');
+        // NE Vertical Spine connecting Guest House, Faculty Quarters & NE Avenue ('main')
+        chain([
+          ['ne_spine_gh', 1196, 54], ['ne_spine_l2', 1196, 82],
+          ['ne_spine_l3', 1196, 114], ['ne_spine_dir', 1196, 146],
+          ['ne_tjct', 1196, 184]
+        ], 'main');
         // Guest House Front Drive & West Circular Roundabout ('main')
         chain([['ne_spine_gh', 1196, 54], ['gh_portico_rd', 1166, 54], ['gh_rab_e', 1122, 54]], 'main');
         chain([['gh_rab_e', 1122, 54], ['gh_rab_n', 1108, 42], ['gh_rab_w', 1094, 54], ['gh_rab_s', 1108, 66], ['gh_rab_e', 1122, 54]], 'main');
@@ -1330,6 +1536,57 @@
       const mCtx = mmCanvas.getContext('2d');
 
       const cam = { x: 290, y: 395, zoom: 1.6, targetX: 290, targetY: 395, targetZoom: 1.6 };
+      const MAX_ZOOM = 4.2;
+      let lastZoomPct = -1;
+
+      function getMinZoom() {
+        const fit = Math.min(window.innerWidth / (WORLD_W + 40), window.innerHeight / (WORLD_H + 60));
+        return Math.max(0.18, Math.min(0.45, fit * 0.9));
+      }
+      function clampZoom(z) {
+        return Math.max(getMinZoom(), Math.min(MAX_ZOOM, z));
+      }
+      function clampCamera() {
+        const padX = WORLD_W * 0.15, padY = WORLD_H * 0.15;
+        cam.x = Math.max(-padX, Math.min(WORLD_W + padX, cam.x));
+        cam.y = Math.max(-padY, Math.min(WORLD_H + padY, cam.y));
+        cam.targetX = Math.max(-padX, Math.min(WORLD_W + padX, cam.targetX));
+        cam.targetY = Math.max(-padY, Math.min(WORLD_H + padY, cam.targetY));
+      }
+      function updateZoomBadge() {
+        const pct = Math.round(cam.zoom * 100);
+        if (pct === lastZoomPct) return;
+        lastZoomPct = pct;
+        const el = document.getElementById('btnZoomFit');
+        if (el) el.textContent = pct + '%';
+      }
+      function zoomAtScreenPoint(factor, sx, sy, instant = false) {
+        const vw = window.innerWidth, vh = window.innerHeight;
+        if (instant) {
+          const newZ = clampZoom(cam.zoom * factor);
+          const wx = (sx - vw / 2) / cam.zoom + cam.x;
+          const wy = (sy - vh / 2) / cam.zoom + cam.y;
+          cam.zoom = cam.targetZoom = newZ;
+          cam.x = cam.targetX = wx - (sx - vw / 2) / newZ;
+          cam.y = cam.targetY = wy - (sy - vh / 2) / newZ;
+        } else {
+          const newZ = clampZoom(cam.targetZoom * factor);
+          const wx = (sx - vw / 2) / cam.targetZoom + cam.targetX;
+          const wy = (sy - vh / 2) / cam.targetZoom + cam.targetY;
+          cam.targetZoom = newZ;
+          cam.targetX = wx - (sx - vw / 2) / newZ;
+          cam.targetY = wy - (sy - vh / 2) / newZ;
+        }
+        clampCamera();
+        updateZoomBadge();
+      }
+      function updateLayoutOffsets() {
+        const topBar = document.getElementById('topBar');
+        if (!topBar) return;
+        const h = Math.ceil(topBar.getBoundingClientRect().bottom);
+        document.documentElement.style.setProperty('--topbar-h', Math.max(48, h) + 'px');
+      }
+
       const player = {
         x: 264, y: 428, facing: 0, walkPhase: 0,
         mode: 'walk', // 'walk' | 'bike' | 'car'
@@ -1352,63 +1609,37 @@
         else if (mode === 'admin') { cam.targetX = 804; cam.targetY = 300; cam.targetZoom = Math.max(1.15, Math.min(1.85, window.innerWidth / 820)); }
         else if (mode === 'sports') { cam.targetX = 760; cam.targetY = 920; cam.targetZoom = Math.max(1.0, Math.min(1.7, window.innerWidth / 760)); }
         else { cam.targetX = WORLD_W / 2; cam.targetY = WORLD_H / 2; cam.targetZoom = Math.min(window.innerWidth / (WORLD_W + 40), window.innerHeight / (WORLD_H + 60)); }
+        cam.targetZoom = clampZoom(cam.targetZoom);
+        clampCamera();
       }
       setQuickView('faculty');
       cam.x = cam.targetX; cam.y = cam.targetY; cam.zoom = cam.targetZoom;
-
-      function setTravelMode(mode) {
-        player.mode = mode;
-        document.getElementById('modeWalk').className = 'mode-btn' + (mode === 'walk' ? ' active-walk' : '');
-        document.getElementById('modeBike').className = 'mode-btn' + (mode === 'bike' ? ' active-bike' : '');
-        document.getElementById('modeCar').className = 'mode-btn' + (mode === 'car' ? ' active-car' : '');
-        showToast(mode === 'walk' ? '🚶 Walk mode — all paths open' : mode === 'bike' ? '🚲 Cycle mode — Car Roads & Cycle Lanes' : '🚗 Car mode — Asphalt Car Roads only', 1600);
-      }
-
-      function travelToCoords(tx, ty, bldgId = null) {
-        const adj = player.mode === 'car' ? adjCar : player.mode === 'bike' ? adjBike : adjWalk;
-        const sNode = nearestNode(player.x, player.y, adj);
-        const eNode = nearestNode(tx, ty, adj);
-        const pts = dijkstra(sNode, eNode, adj);
-        player.path = pts;
-        player.targetBldgId = bldgId;
-        if (player.mode === 'car' && eNode) {
-          const d = Math.hypot(NODES[eNode].x - tx, NODES[eNode].y - ty);
-          if (d > 48) {
-            player.dropoffNote = 'Dropped off at nearest car road — switching to walk!';
-          } else player.dropoffNote = null;
-        } else player.dropoffNote = null;
-      }
-
-      function discoverBuilding(b) {
-        if (!b || appState.visited.has(b.id)) return;
-        appState.visited.add(b.id);
-        appState.xp += 50;
-        document.getElementById('xpDisplay').textContent = `⭐ ${appState.xp} XP`;
-        playDiscoveryChime();
-        showToast(`🎉 Discovered ${b.name}! +50 XP`, 2400);
-        saveState();
-      }
-      document.getElementById('xpDisplay').textContent = `⭐ ${appState.xp} XP`;
+      updateZoomBadge();
 
       /* =========================================================================
-       * 7. DRAWING ROUTINES (REALISTIC PAVEMENTS, 2.5D BUILDINGS, AVATAR)
+       * 7. RENDERING (DISTINCT PAVEMENTS + OVERLAY + BUILDINGS + ENTITIES)
        * ========================================================================= */
       function drawRoads() {
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
 
-        const drawType = (type, drawFn) => {
+        const drawType = (type, fn) => {
           for (const e of EDGES) {
             if (e.type !== type) continue;
-            drawFn(NODES[e.a], NODES[e.b], e);
+            const a = NODES[e.a], b = NODES[e.b];
+            if (!a || !b) continue;
+            fn(a, b, e);
           }
         };
 
         if (overlayOn) {
-          // RED / BLUE OVERLAY MODE
           drawType('main', (a, b) => {
-            ctx.strokeStyle = '#7f1d1d'; ctx.lineWidth = 15; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
-            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 11; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+            ctx.strokeStyle = '#7f1d1d'; ctx.lineWidth = 14.5;
+            ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 10.5;
+            ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+            ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 1.1; ctx.setLineDash([6, 6]);
+            ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.setLineDash([]);
           });
           drawType('small', (a, b) => {
             ctx.strokeStyle = '#1e3a8a'; ctx.lineWidth = 10.5; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
@@ -1817,13 +2048,16 @@
           'main_gate', 'chenab', 'beas', 'satluj', 'brahmaputra', 'chintapurni',
           'annapurna', 'ravi', 'sac', 'senate_hall', 'admin_block', 'sab',
           'auditorium', 'library', 'ideal_shivalik_mess', 'faculty_ground',
-          'directors_residence', 'guest_house', 'football_ground', 'cricket_ground'
+          'directors_residence', 'guest_house', 'football_ground', 'cricket_ground',
+          'lecture_hall', 'workshop', 'chem_dept', 'satish_dhawan',
+          'jc_bose', 'ramanujan', 'shiv_mandir'
         ]);
 
         for (const b of appState.buildings) {
           if (z < 0.72 && !majorIds.has(b.id)) continue;
           let ly = b.y;
           if (b.id === 'jogging_track') ly = b.y - 102;
+          if (b.id === 'shiv_mandir') ly = b.y - 18;
 
           const label = (appState.visited.has(b.id) ? '✓ ' : '') + b.name;
           const tw = ctx.measureText(label).width;
@@ -1839,6 +2073,38 @@
           ctx.fillStyle = '#f8fafc';
           ctx.fillText(label, b.x, ly + 0.3);
         }
+      }
+
+      function drawRestrictedZone() {
+        const rx = 1094, ry = 178, rw = 184, rh = 448;
+        ctx.save();
+        ctx.fillStyle = 'rgba(220, 38, 38, 0.12)';
+        roundRectPath(ctx, rx, ry, rw, rh, 6);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(239, 68, 68, 0.85)';
+        ctx.lineWidth = 2.4;
+        ctx.setLineDash([8, 5]);
+        roundRectPath(ctx, rx, ry, rw, rh, 6);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        const label = '🔒 Restricted (No Students)';
+        const fs = Math.max(6, Math.min(11, 9 / Math.max(0.5, cam.zoom)));
+        ctx.font = `800 ${fs}px system-ui, -apple-system, sans-serif`;
+        const tw = ctx.measureText(label).width;
+        const pw = tw + 10, ph = fs + 5;
+        const lx = rx + rw / 2, ly = ry + 11;
+        ctx.fillStyle = 'rgba(153, 27, 27, 0.92)';
+        ctx.strokeStyle = '#fca5a5';
+        ctx.lineWidth = 0.8;
+        roundRectPath(ctx, lx - pw / 2, ly - ph / 2, pw, ph, 4);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#fff';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, lx, ly + 0.3);
+        ctx.restore();
       }
 
       function render(tSec) {
@@ -1857,6 +2123,7 @@
 
         drawSportsComplex();
         drawRoads();
+        drawRestrictedZone();
         drawBuildings(tSec);
         drawEntities(tSec);
         drawLabels();
@@ -1890,112 +2157,321 @@
         cam.x += (cam.targetX - cam.x) * Math.min(1, dt * 8);
         cam.y += (cam.targetY - cam.y) * Math.min(1, dt * 8);
         cam.zoom += (cam.targetZoom - cam.zoom) * Math.min(1, dt * 8);
+        clampCamera();
+        updateZoomBadge();
 
         // NPCs, joggers, shuttles, butterflies
         for (const n of npcs) {
-          const len = Math.max(1, Math.hypot(n.b[0] - n.a[0], n.b[1] - n.a[1]));
-          n.t += (n.dir * n.spd * dt) / len;
-          if (n.t > 1) { n.t = 1; n.dir = -1; } else if (n.t < 0) { n.t = 0; n.dir = 1; }
+          const len = Math.hypot(n.b[0] - n.a[0], n.b[1] - n.a[1]) || 1;
+          n.t += (n.spd / len) * dt * n.dir;
+          if (n.t >= 1) { n.t = 1; n.dir = -1; }
+          else if (n.t <= 0) { n.t = 0; n.dir = 1; }
         }
-        for (const j of joggers) j.angle += dt * 0.45;
-        for (const bf of butterflies) bf.a += dt * 1.9;
+        for (const j of joggers) j.angle += dt * 0.42;
         for (const s of shuttles) {
-          const pA = s.loop[s.seg], pB = s.loop[(s.seg + 1) % s.loop.length];
-          const segLen = Math.max(1, Math.hypot(pB[0] - pA[0], pB[1] - pA[1]));
-          s.t += (30 * dt) / segLen;
+          const a = s.loop[s.seg];
+          const b = s.loop[(s.seg + 1) % s.loop.length];
+          const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+          s.t += (38 / len) * dt;
           if (s.t >= 1) { s.t -= 1; s.seg = (s.seg + 1) % s.loop.length; }
-          const nA = s.loop[s.seg], nB = s.loop[(s.seg + 1) % s.loop.length];
-          s.x = nA[0] + (nB[0] - nA[0]) * s.t; s.y = nA[1] + (nB[1] - nA[1]) * s.t;
-          s.angle = Math.atan2(nB[1] - nA[1], nB[0] - nA[0]);
+          const na = s.loop[s.seg];
+          const nb = s.loop[(s.seg + 1) % s.loop.length];
+          s.x = na[0] + (nb[0] - na[0]) * s.t;
+          s.y = na[1] + (nb[1] - na[1]) * s.t;
+          s.angle = Math.atan2(nb[1] - na[1], nb[0] - na[0]);
         }
+        for (const bf of butterflies) bf.a += dt * 1.9;
 
-        // Player manual movement
-        let vx = 0, vy = 0;
-        if (keys.ArrowUp || keys.KeyW) vy -= 1;
-        if (keys.ArrowDown || keys.KeyS) vy += 1;
-        if (keys.ArrowLeft || keys.KeyA) vx -= 1;
-        if (keys.ArrowRight || keys.KeyD) vx += 1;
-        const boost = (keys.ShiftLeft || keys.ShiftRight) ? 1.4 : 1.0;
-        const baseSpd = (player.mode === 'car' ? 145 : player.mode === 'bike' ? 105 : 60) * boost;
+        // Player movement (WASD / Arrows + Shift Sprint or Click/Tap Dijkstra route)
+        let mx = 0, my = 0;
+        if (keys['ArrowUp'] || keys['KeyW']) my -= 1;
+        if (keys['ArrowDown'] || keys['KeyS']) my += 1;
+        if (keys['ArrowLeft'] || keys['KeyA']) mx -= 1;
+        if (keys['ArrowRight'] || keys['KeyD']) mx += 1;
 
-        if (vx !== 0 || vy !== 0) {
+        const baseSpeed = player.mode === 'car' ? 145 : player.mode === 'bike' ? 105 : 64;
+        const sprint = (keys['ShiftLeft'] || keys['ShiftRight']) ? 1.45 : 1;
+        const surface = getRoadTypeUnder(player.x, player.y);
+        const roadBoost = surface ? 1.25 : 0.85;
+
+        if (mx !== 0 || my !== 0) {
           player.path = [];
-          const m = Math.hypot(vx, vy);
-          const nx = Math.max(12, Math.min(WORLD_W - 12, player.x + (vx / m) * baseSpd * dt));
-          const ny = Math.max(12, Math.min(WORLD_H - 12, player.y + (vy / m) * baseSpd * dt));
-          player.facing = Math.atan2(vy, vx);
-          const surface = getRoadTypeUnder(nx, ny);
-          if (player.mode === 'car' && surface && surface !== 'main') {
-            if (performance.now() - lastWarning > 1800) {
-              showToast('⚠️ Cars stay on dark asphalt roads only!', 1600);
-              lastWarning = performance.now();
+          player.targetBldgId = null;
+          player.dropoffNote = null;
+          const mag = Math.hypot(mx, my);
+          const vx = (mx / mag) * baseSpeed * sprint * roadBoost * dt;
+          const vy = (my / mag) * baseSpeed * sprint * roadBoost * dt;
+          const nx = Math.max(8, Math.min(WORLD_W - 8, player.x + vx));
+          const ny = Math.max(8, Math.min(WORLD_H - 8, player.y + vy));
+          const nextSurf = getRoadTypeUnder(nx, ny);
+          const now = performance.now();
+
+          if (player.mode === 'car' && nextSurf && nextSurf !== 'main') {
+            if (now - lastWarning > 1600) {
+              lastWarning = now;
+              showToast(nextSurf === 'small' ? '🚫 Cars not allowed on Cycle/Foot lanes — press B or 1!' : '🚫 Pedestrian-only zone! Press 1 to walk.');
             }
+          } else if (player.mode === 'bike' && (nextSurf === 'stairs' || nextSurf === 'footpath')) {
+            setTravelMode('walk');
+            showToast(nextSurf === 'stairs' ? '🚶 Auto-dismounted on stairs (walk only).' : '🚶 Auto-dismounted on pedestrian footpath.');
+            player.x = nx; player.y = ny;
+            player.facing = Math.atan2(vy, vx);
           } else {
             player.x = nx; player.y = ny;
-            if (player.mode === 'bike' && (surface === 'footpath' || surface === 'stairs')) {
-              setTravelMode('walk');
-              showToast('🚶 Pedestrian-only zone — dismounted bicycle!', 2000);
-            }
+            player.facing = Math.atan2(vy, vx);
+            player.walkPhase += dt * (player.mode === 'walk' ? 8 : 5);
           }
-          cam.targetX = player.x; cam.targetY = player.y;
         } else if (player.path.length > 0) {
           const tgt = player.path[0];
-          const dx = tgt.x - player.x, dy = tgt.y - player.y, d = Math.hypot(dx, dy);
-          if (d < 4) {
+          const dx = tgt.x - player.x, dy = tgt.y - player.y;
+          const dist = Math.hypot(dx, dy);
+          const step = baseSpeed * 1.25 * dt;
+          if (dist <= step) {
+            player.x = tgt.x; player.y = tgt.y;
             player.path.shift();
             if (player.path.length === 0) {
               if (player.dropoffNote) {
-                showToast(player.dropoffNote, 2600);
-                setTravelMode('walk');
+                showToast(player.dropoffNote, 2800);
                 player.dropoffNote = null;
               }
               if (player.targetBldgId) {
-                const b = appState.buildings.find(x => x.id === player.targetBldgId);
-                if (b) discoverBuilding(b);
+                checkDiscovery(player.targetBldgId);
                 player.targetBldgId = null;
               }
             }
           } else {
-            player.x += (dx / d) * baseSpd * dt;
-            player.y += (dy / d) * baseSpd * dt;
+            player.x += (dx / dist) * step;
+            player.y += (dy / dist) * step;
             player.facing = Math.atan2(dy, dx);
+            player.walkPhase += dt * 7;
           }
         }
 
-        // Proximity discovery
         for (const b of appState.buildings) {
-          if (Math.hypot(b.x - player.x, b.y - player.y) < 34) discoverBuilding(b);
+          if (!appState.visited.has(b.id) && Math.hypot(b.x - player.x, b.y - player.y) < 34) {
+            checkDiscovery(b.id);
+          }
+        }
+      }
+
+      function updateXpBadge() {
+        const el = document.getElementById('xpDisplay');
+        if (el) el.textContent = `⭐ ${appState.xp} XP`;
+      }
+      updateXpBadge();
+
+      function checkDiscovery(bldgId) {
+        if (appState.visited.has(bldgId)) return;
+        const b = appState.buildings.find(x => x.id === bldgId);
+        if (!b) return;
+        appState.visited.add(b.id);
+        appState.xp += 50;
+        updateXpBadge();
+        playDiscoveryChime();
+        saveState();
+        showToast(`🎉 Discovered ${b.name}! (+50 XP)`, 2200);
+      }
+
+      function setTravelMode(newMode) {
+        player.mode = newMode;
+        const surf = getRoadTypeUnder(player.x, player.y);
+        if (newMode === 'car' && surf && surf !== 'main') {
+          const carNode = nearestNode(player.x, player.y, adjCar);
+          if (carNode) {
+            player.x = NODES[carNode].x;
+            player.y = NODES[carNode].y;
+            showToast('🚗 Moved car to nearest main car road.');
+          }
+        } else if (newMode === 'bike' && (surf === 'stairs' || surf === 'footpath')) {
+          const bikeNode = nearestNode(player.x, player.y, adjBike);
+          if (bikeNode) {
+            player.x = NODES[bikeNode].x;
+            player.y = NODES[bikeNode].y;
+            showToast('🚲 Moved cycle to nearest cycle-friendly lane.');
+          }
+        }
+        document.querySelectorAll('[data-mode]').forEach(btn => {
+          btn.classList.remove('active', 'active-walk', 'active-bike', 'active-car');
+          if (btn.dataset.mode === newMode) btn.classList.add('active-' + newMode);
+        });
+        if (player.path.length > 0) {
+          const last = player.path[player.path.length - 1];
+          travelToCoords(last.x, last.y, player.targetBldgId);
+        }
+      }
+
+      function travelToCoords(tx, ty, bldgId) {
+        const adj = player.mode === 'car' ? adjCar : player.mode === 'bike' ? adjBike : adjWalk;
+        const startId = nearestNode(player.x, player.y, adj);
+        const endId = nearestNode(tx, ty, adj);
+        player.targetBldgId = bldgId || null;
+        player.dropoffNote = null;
+
+        if (!startId || !endId) {
+          player.path = [{ x: tx, y: ty }];
+          return;
+        }
+        const route = dijkstra(startId, endId, adj);
+        player.path = route.length > 0 ? route : [{ x: NODES[endId].x, y: NODES[endId].y }];
+
+        const endNode = NODES[endId];
+        const gap = Math.hypot(tx - endNode.x, ty - endNode.y);
+        if (player.mode === 'car' && gap > 30) {
+          player.dropoffNote = '🚗 Drop-off at nearest car road (no car access further). Press 1 to walk!';
+        } else if (player.mode === 'bike' && gap > 30) {
+          player.dropoffNote = '🚲 Parked at nearest cycle lane (pedestrian-only ahead).';
+        } else if (player.mode === 'walk' && bldgId) {
+          player.path.push({ x: tx, y: ty });
         }
       }
 
       /* =========================================================================
-       * 9. INPUT EVENTS, DIRECTORY, INLINE EDITOR & EXPORTS
+       * 9. INPUT, TOUCH GESTURES & UI WIRING
        * ========================================================================= */
       function screenToWorld(sx, sy) {
+        const vw = window.innerWidth, vh = window.innerHeight;
         return {
-          x: (sx - window.innerWidth / 2) / cam.zoom + cam.x,
-          y: (sy - window.innerHeight / 2) / cam.zoom + cam.y
+          x: (sx - vw / 2) / cam.zoom + cam.x,
+          y: (sy - vh / 2) / cam.zoom + cam.y
         };
       }
-      function hitTestBuilding(wx, wy) {
+
+      function hitTestBuilding(wx, wy, isTouch = false) {
+        const pad = isTouch ? Math.max(6, 10 / Math.max(0.5, cam.zoom)) : 0;
+        const hitR = isTouch ? Math.max(28, 22 / Math.max(0.45, cam.zoom)) : 28;
         for (let i = appState.buildings.length - 1; i >= 0; i--) {
           const b = appState.buildings[i];
-          if (b.rect && wx >= b.rect[0] && wx <= b.rect[0] + b.rect[2] && wy >= b.rect[1] && wy <= b.rect[1] + b.rect[3]) return b;
-          if (Math.hypot(wx - b.x, wy - b.y) <= 28) return b;
+          if (b.rect && wx >= b.rect[0] - pad && wx <= b.rect[0] + b.rect[2] + pad && wy >= b.rect[1] - pad && wy <= b.rect[1] + b.rect[3] + pad) return b;
+          if (Math.hypot(wx - b.x, wy - b.y) <= hitR) return b;
         }
         return null;
       }
 
+      function handleMapTap(clientX, clientY, isTouch = false) {
+        const w = screenToWorld(clientX, clientY);
+        const hit = hitTestBuilding(w.x, w.y, isTouch);
+        if (hit) { openInfoCard(hit); travelToCoords(hit.x, hit.y, hit.id); }
+        else travelToCoords(w.x, w.y, null);
+      }
+
+      // Multi-touch Gesture Engine (Pinch-to-Zoom + Pan + Double-Tap Zoom + Two-Finger Tap Zoom Out)
+      const activePointers = new Map();
       let isPanning = false, movedDist = 0, panSX = 0, panSY = 0;
+      let pinchState = null, wasPinching = false, suppressTap = false;
+      let twoFingerStart = null, twoFingerMaxDelta = 0;
+      let lastTap = null, pendingTapTimer = null, isDoubleTapCandidate = false;
+
+      function initPinchFromActive() {
+        const pts = Array.from(activePointers.values());
+        if (pts.length < 2) { pinchState = null; return; }
+        const p1 = pts[0], p2 = pts[1];
+        const midX = (p1.x + p2.x) / 2, midY = (p1.y + p2.y) / 2;
+        const dist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+        const midWorld = screenToWorld(midX, midY);
+        pinchState = {
+          startDist: Math.max(10, dist),
+          startZoom: cam.zoom,
+          anchorWorldX: midWorld.x,
+          anchorWorldY: midWorld.y,
+          startMidX: midX,
+          startMidY: midY
+        };
+      }
+      function clearPendingTap() {
+        if (pendingTapTimer) { clearTimeout(pendingTapTimer); pendingTapTimer = null; }
+      }
+      function resetAllGestures() {
+        activePointers.clear();
+        isPanning = false;
+        draggingBldg = null;
+        pinchState = null;
+        wasPinching = false;
+        suppressTap = false;
+        twoFingerStart = null;
+        twoFingerMaxDelta = 0;
+        isDoubleTapCandidate = false;
+        clearPendingTap();
+      }
+
+      // Block native Safari/Android browser pinch-zoom & overscroll on canvas
+      canvas.addEventListener('touchstart', (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+      canvas.addEventListener('touchmove', (e) => { e.preventDefault(); }, { passive: false });
+      ['gesturestart', 'gesturechange', 'gestureend'].forEach((evt) => {
+        canvas.addEventListener(evt, (e) => { e.preventDefault(); }, { passive: false });
+      });
+
       canvas.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        try { canvas.setPointerCapture(e.pointerId); } catch (_) { }
+        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY, type: e.pointerType });
+
+        if (activePointers.size >= 2) {
+          // Transition cleanly into two-finger pinch-to-zoom & pan
+          if (draggingBldg) { saveState(); draggingBldg = null; }
+          isPanning = false;
+          suppressTap = true;
+          wasPinching = true;
+          isDoubleTapCandidate = false;
+          lastTap = null;
+          clearPendingTap();
+          initPinchFromActive();
+          if (pinchState) {
+            twoFingerStart = { t: performance.now(), midX: pinchState.startMidX, midY: pinchState.startMidY };
+            twoFingerMaxDelta = 0;
+          }
+          return;
+        }
+
+        // Single pointer down
         const w = screenToWorld(e.clientX, e.clientY);
-        if (dragBldgMode) {
-          const hit = hitTestBuilding(w.x, w.y);
+        movedDist = 0;
+        suppressTap = false;
+        wasPinching = false;
+        isDoubleTapCandidate = false;
+
+        if (e.pointerType === 'touch' && lastTap) {
+          const dt = performance.now() - lastTap.t;
+          const dd = Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y);
+          if (dt < 290 && dd < 38) {
+            isDoubleTapCandidate = true;
+            clearPendingTap();
+          }
+        }
+
+        if (dragBldgMode && !isDoubleTapCandidate) {
+          const hit = hitTestBuilding(w.x, w.y, e.pointerType === 'touch');
           if (hit) { draggingBldg = hit; return; }
         }
-        isPanning = true; movedDist = 0; panSX = e.clientX; panSY = e.clientY;
+        isPanning = true;
+        panSX = e.clientX; panSY = e.clientY;
       });
+
       window.addEventListener('pointermove', (e) => {
+        if (activePointers.has(e.pointerId)) {
+          activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY, type: e.pointerType });
+        }
+
+        if (activePointers.size >= 2 && pinchState) {
+          const pts = Array.from(activePointers.values());
+          const p1 = pts[0], p2 = pts[1];
+          const midX = (p1.x + p2.x) / 2, midY = (p1.y + p2.y) / 2;
+          const dist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+          if (twoFingerStart) {
+            twoFingerMaxDelta = Math.max(
+              twoFingerMaxDelta,
+              Math.hypot(midX - twoFingerStart.midX, midY - twoFingerStart.midY),
+              Math.abs(dist - pinchState.startDist)
+            );
+          }
+          const newZoom = clampZoom(pinchState.startZoom * (dist / pinchState.startDist));
+          cam.zoom = cam.targetZoom = newZoom;
+          cam.x = cam.targetX = pinchState.anchorWorldX - (midX - window.innerWidth / 2) / newZoom;
+          cam.y = cam.targetY = pinchState.anchorWorldY - (midY - window.innerHeight / 2) / newZoom;
+          clampCamera();
+          updateZoomBadge();
+          return;
+        }
+
         if (draggingBldg) {
           const w = screenToWorld(e.clientX, e.clientY);
           const dx = w.x - draggingBldg.x, dy = w.y - draggingBldg.y;
@@ -2005,25 +2481,86 @@
         }
         if (!isPanning) return;
         const dx = e.clientX - panSX, dy = e.clientY - panSY;
-        movedDist += Math.hypot(dx, dy);
+        const step = Math.hypot(dx, dy);
+        movedDist += step;
+        if (movedDist >= (e.pointerType === 'touch' ? 10 : 6)) {
+          isDoubleTapCandidate = false;
+          lastTap = null;
+          clearPendingTap();
+        }
         panSX = e.clientX; panSY = e.clientY;
         cam.x -= dx / cam.zoom; cam.y -= dy / cam.zoom;
         cam.targetX = cam.x; cam.targetY = cam.y;
+        clampCamera();
       });
-      window.addEventListener('pointerup', (e) => {
-        if (draggingBldg) { saveState(); draggingBldg = null; return; }
-        if (isPanning && movedDist < 6) {
-          const w = screenToWorld(e.clientX, e.clientY);
-          const hit = hitTestBuilding(w.x, w.y);
-          if (hit) { openInfoCard(hit); travelToCoords(hit.x, hit.y, hit.id); }
-          else travelToCoords(w.x, w.y, null);
+
+      function onPointerFinish(e, isCancel) {
+        try { canvas.releasePointerCapture(e.pointerId); } catch (_) { }
+        const hadPointer = activePointers.has(e.pointerId);
+        activePointers.delete(e.pointerId);
+        if (!hadPointer && !isPanning && !draggingBldg) return;
+
+        if (draggingBldg) { saveState(); draggingBldg = null; if (activePointers.size === 0) return; }
+
+        // Two-finger pinch / two-finger tap -> one finger lifted
+        if (wasPinching) {
+          if (twoFingerStart && !isCancel && (performance.now() - twoFingerStart.t) < 260 && twoFingerMaxDelta < 18) {
+            zoomAtScreenPoint(0.62, twoFingerStart.midX, twoFingerStart.midY, false);
+          }
+          twoFingerStart = null;
+          pinchState = null;
+          if (activePointers.size === 1) {
+            // Seamlessly continue panning with the remaining finger
+            const rem = activePointers.values().next().value;
+            panSX = rem.x; panSY = rem.y;
+            isPanning = true;
+            return;
+          }
+          if (activePointers.size >= 2) {
+            initPinchFromActive();
+            return;
+          }
+          isPanning = false;
+          wasPinching = false;
+          suppressTap = false;
+          return;
         }
-        isPanning = false;
-      });
+
+        const tapThreshold = e.pointerType === 'touch' ? 10 : 6;
+        if (!isCancel && isPanning && !suppressTap && movedDist < tapThreshold) {
+          if (isDoubleTapCandidate) {
+            isDoubleTapCandidate = false;
+            lastTap = null;
+            clearPendingTap();
+            zoomAtScreenPoint(1.65, e.clientX, e.clientY, false);
+          } else if (e.pointerType === 'touch') {
+            const tx = e.clientX, ty = e.clientY;
+            lastTap = { t: performance.now(), x: tx, y: ty };
+            clearPendingTap();
+            pendingTapTimer = setTimeout(() => {
+              pendingTapTimer = null;
+              lastTap = null;
+              handleMapTap(tx, ty, true);
+            }, 250);
+          } else {
+            handleMapTap(e.clientX, e.clientY, false);
+          }
+        }
+        if (activePointers.size === 0) {
+          isPanning = false;
+          isDoubleTapCandidate = false;
+          suppressTap = false;
+        }
+      }
+      window.addEventListener('pointerup', (e) => onPointerFinish(e, false));
+      window.addEventListener('pointercancel', (e) => onPointerFinish(e, true));
+      window.addEventListener('blur', () => { resetAllGestures(); Object.keys(keys).forEach(k => keys[k] = false); });
+      document.addEventListener('visibilitychange', () => { if (document.hidden) resetAllGestures(); });
+
       canvas.addEventListener('wheel', (e) => {
         e.preventDefault();
         const factor = e.deltaY < 0 ? 1.12 : 0.89;
-        cam.targetZoom = Math.max(0.45, Math.min(3.8, cam.targetZoom * factor));
+        zoomAtScreenPoint(factor, e.clientX, e.clientY, false);
       }, { passive: false });
 
       mmCanvas.addEventListener('click', (e) => {
@@ -2040,6 +2577,9 @@
         if (e.code === 'Digit1') setTravelMode('walk');
         else if (e.code === 'KeyB') setTravelMode('bike');
         else if (e.code === 'KeyC') setTravelMode('car');
+        else if (e.code === 'Equal' || e.code === 'NumpadAdd') zoomAtScreenPoint(1.25, window.innerWidth / 2, window.innerHeight / 2, false);
+        else if (e.code === 'Minus' || e.code === 'NumpadSubtract') zoomAtScreenPoint(0.8, window.innerWidth / 2, window.innerHeight / 2, false);
+        else if (e.code === 'Digit0') setQuickView('full');
         else if (e.code === 'KeyH') { playHorn(); showToast(player.mode === 'car' ? '📢 Honk!' : player.mode === 'bike' ? '🔔 Tring tring!' : '👋 Hello!', 1000); }
         else if (e.code === 'Space' || e.code === 'Enter') {
           const near = appState.buildings.reduce((best, b) => {
@@ -2055,6 +2595,9 @@
       document.querySelectorAll('[data-qv]').forEach(btn => btn.addEventListener('click', () => setQuickView(btn.dataset.qv)));
       document.querySelectorAll('[data-mode]').forEach(btn => btn.addEventListener('click', () => setTravelMode(btn.dataset.mode)));
       document.getElementById('btnHorn').addEventListener('click', () => playHorn());
+      document.getElementById('btnZoomIn').addEventListener('click', () => zoomAtScreenPoint(1.35, window.innerWidth / 2, window.innerHeight / 2, false));
+      document.getElementById('btnZoomOut').addEventListener('click', () => zoomAtScreenPoint(0.74, window.innerWidth / 2, window.innerHeight / 2, false));
+      document.getElementById('btnZoomFit').addEventListener('click', () => setQuickView('full'));
 
       function toggleOverlay(val) {
         overlayOn = val;
@@ -2091,9 +2634,21 @@
       const placesDrawer = document.getElementById('placesDrawer');
       const devPopover = document.getElementById('devPopover');
       const infoCard = document.getElementById('infoCard');
-      document.getElementById('btnPlaces').addEventListener('click', () => { placesDrawer.classList.toggle('open'); renderPlaces(); });
+      document.getElementById('btnPlaces').addEventListener('click', () => {
+        const opening = !placesDrawer.classList.contains('open');
+        placesDrawer.classList.toggle('open', opening);
+        if (opening) {
+          if (window.innerWidth <= 780) { infoCard.classList.remove('open'); devPopover.classList.remove('open'); }
+          renderPlaces();
+        }
+      });
       document.getElementById('closePlaces').addEventListener('click', () => placesDrawer.classList.remove('open'));
-      document.getElementById('btnDev').addEventListener('click', () => devPopover.classList.toggle('open'));
+      document.getElementById('btnDev').addEventListener('click', () => {
+        const opening = !devPopover.classList.contains('open');
+        devPopover.classList.toggle('open', opening);
+        if (opening) infoCard.classList.remove('open');
+        if (opening && window.innerWidth <= 780) placesDrawer.classList.remove('open');
+      });
       document.getElementById('closeDev').addEventListener('click', () => devPopover.classList.remove('open'));
       document.getElementById('closeCard').addEventListener('click', () => infoCard.classList.remove('open'));
       document.getElementById('placesSearch').addEventListener('input', renderPlaces);
@@ -2121,6 +2676,8 @@
 
       function openInfoCard(b) {
         selectedBldgId = b.id;
+        devPopover.classList.remove('open');
+        if (window.innerWidth <= 780) placesDrawer.classList.remove('open');
         document.getElementById('cardIcon').textContent = b.icon || '🏢';
         document.getElementById('cardTitle').textContent = b.name;
         document.getElementById('cardCatBadge').textContent = b.category;
@@ -2191,8 +2748,24 @@
         canvas.style.width = window.innerWidth + 'px';
         canvas.style.height = window.innerHeight + 'px';
         ctx.setTransform(1, 0, 0, 1, 0, 0);
+        cam.zoom = clampZoom(cam.zoom);
+        cam.targetZoom = clampZoom(cam.targetZoom);
+        clampCamera();
+        updateZoomBadge();
+        updateLayoutOffsets();
+      }
+      if (window.innerWidth <= 780) {
+        document.getElementById('legendPanel').classList.add('collapsed');
+        document.getElementById('legendArrow').textContent = '▸';
+        document.getElementById('minimapWrap').classList.add('collapsed');
+        document.getElementById('minimapArrow').textContent = '▸';
       }
       window.addEventListener('resize', resize);
+      window.addEventListener('orientationchange', () => setTimeout(resize, 120));
+      if (window.visualViewport) window.visualViewport.addEventListener('resize', resize);
+      if (typeof ResizeObserver !== 'undefined') {
+        try { new ResizeObserver(updateLayoutOffsets).observe(document.getElementById('topBar')); } catch (_) { }
+      }
       resize();
       render(0); // Synchronous first frame so preview is never blank
 
