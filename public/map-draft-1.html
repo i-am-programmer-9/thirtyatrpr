@@ -152,6 +152,9 @@ let ac,sound=false;function beep(...n){if(!sound)return;let t=ac.currentTime;for
 $('snd').onclick=()=>{sound=!sound;if(sound){ac||=new AudioContext;ac.resume();beep(523,784)}$('snd').setAttribute('aria-pressed',sound)};
 let tt;function toast(m,ms=2200){$('toast').textContent=m;$('toast').classList.remove('off');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.add('off'),ms)}
 function hud(){$('score').innerHTML=game?`<i>${Math.max(0,Math.ceil(game.t))}</i> s  <i>${game.n}</i> delivered`:`Found <i>${seen.size}</i> of ${P.length}`}
+// How close to a place's middle counts as finding it: the size of an open ground, or up to a building's nearest wall plus about 11 m
+const GROUND={lhc:70,sab:160,duc:85,tink:90,rose:75,fest:80,football:85,cricket:125,hockey:75,kids:50,bus:50,spiral:35,park:45};
+function reach(p){if(p.near)return p.near;if(!mask)return 12;if(GROUND[p.id])return p.near=GROUND[p.id];for(let r=0;r<200;r+=2)for(let a=0;a<6.28;a+=.2)if(ground(p.x+r*Math.cos(a),p.y+r*Math.sin(a))!=255)return p.near=r+22;return p.near=22}
 function visit(p){if(seen.has(p.id))return;seen.add(p.id);store.set('seen',[...seen].join());els.find(o=>o.p==p).e.classList.add('seen');if(!game){toast(seen.size==P.length?'You found every place on campus!':'Found '+p.n);beep(659,880,1319)}hud()}
 // ---- food run: collect from an outlet, drop at a hostel, against the clock
 const pool=k=>P.filter(p=>p.c==k&&p.id!='backyard'),any=a=>a[Math.random()*a.length|0];
@@ -197,7 +200,7 @@ function step(dt,t){let dx=(keys.has('r')?1:0)-(keys.has('l')?1:0),dy=(keys.has(
  if(dx||dy){const l=Math.hypot(dx,dy);dx=dx/l*sp*dt;dy=dy/l*sp*dt;const ok=(x,y)=>ground(x,y)!=255||G==255;if(ok(me.x+dx,me.y))me.x+=dx;if(ok(me.x,me.y+dy))me.y+=dy;me.dir=Math.abs(dx)>Math.abs(dy)?dx<0?'l':'r':dy<0?'u':'d'}
  else if(auto){let left=sp*dt;while(auto&&left>0){const[a,b]=auto[0],l=Math.hypot(a-me.x,b-me.y);if(l>.01&&(l>3||auto.length==1))me.dir=Math.abs(a-me.x)>Math.abs(b-me.y)?a<me.x?'l':'r':b<me.y?'u':'d';if(l<=left){me.x=a;me.y=b;left-=l;auto.shift();if(!auto.length){const p=auto.to;auto=null;if(p){visit(p);arrive(p)}else if(goal&&!game)path=route(here(),goal,usable())?.pts}}else{me.x+=(a-me.x)*left/l;me.y+=(b-me.y)*left/l;left=0}}}
  const m=Math.hypot(me.x-x0,me.y-y0);me.moving=m>.01||keys.size>0;me.step+=m;
- if(m>.01){for(const p of P)if(Math.hypot(p.dx-me.x,p.dy-me.y)<12){visit(p);if(p==goal)arrive(p)}
+ if(m>.01){for(const p of P){const d=Math.hypot(p.dx-me.x,p.dy-me.y);if(d<12||Math.hypot(p.x-me.x,p.y-me.y)<reach(p))visit(p);if(d<12&&p==goal)arrive(p)}
   if(goal&&!auto&&!$('from').value&&t-re>200){re=t;const r=route(here(),goal,usable());if(r){path=r.pts;if(!game)$('res').innerHTML=info(r)}}}
  if(game){game.t-=dt;const s=Math.ceil(game.t);if(s!=hs){hs=s;hud();if(s<=5&&s>0)beep(220)}if(game.t<=0)endRun()}
  return m>.01}
@@ -225,6 +228,6 @@ hud();update();measure();start();document.fonts.ready.then(()=>{measure();draw()
 // small picture first, then the full one, decoded off the main thread
 (async()=>{const b=Uint8Array.from(atob($('w64').textContent),c=>c.charCodeAt(0)),f=new Blob([b],{type:'image/webp'});$('w64').remove();world=await createImageBitmap(f);draw();
  half=await createImageBitmap(world,{resizeWidth:world.width/2,resizeHeight:world.height/2,resizeQuality:'high'});sharp=true;draw()})();
-$('mimg').decode().then(()=>{const m=$('mimg'),o=document.createElement('canvas');MW=o.width=m.width;o.height=m.height;const q=o.getContext('2d',{willReadFrequently:true});q.drawImage(m,0,0);const d=q.getImageData(0,0,MW,m.height).data,a=new Uint8Array(d.length/4);for(let i=0;i<a.length;i++){const z=d[i*4];a[i]=z>200?255:z>60?128:0}mask=a});
+(async()=>{const m=$('mimg');if(!m.complete)await new Promise(r=>m.onload=r);const o=document.createElement('canvas');MW=o.width=m.width;o.height=m.height;const q=o.getContext('2d',{willReadFrequently:true});q.drawImage(m,0,0);const d=q.getImageData(0,0,MW,m.height).data,a=new Uint8Array(d.length/4);for(let i=0;i<a.length;i++){const z=d[i*4];a[i]=z>200?255:z>60?128:0}mask=a})();
 </script>
 </body></html>
