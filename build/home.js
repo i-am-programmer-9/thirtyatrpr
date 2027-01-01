@@ -474,7 +474,7 @@ function startMap(){
     var dx = e.clientX - from.x, dy = e.clientY - from.y; moved += Math.abs(dx) + Math.abs(dy); var old = from; from = { x: e.clientX, y: e.clientY };
     if(moved > 6){ mine = true; cv.style.cursor = 'grabbing'; if(shown){ var pitch = map3.cam.pitch; map3.turn(-dx * .006, Math.max(.03, Math.min(1.1, pitch + dy * .004)) - pitch); } else if(e.pointerType !== 'mouse' && !sky) map3.hold(old, from, 1, 0, 0); else if(e.shiftKey || e.buttons === 2) map3.pan(dx, dy); else map3.turn(-dx * .006, dy * .004); }   // with Shift or the right button a mouse slides it
   });
-  var up = function(e){ delete pts[e.pointerId]; if(moved <= 6 && e.type === 'pointerup' && map3){ var h = shown ? null : nameAt(e.clientX, e.clientY) || map3.pick(e.clientX, e.clientY); if(shown) touchStage(e.clientX, e.clientY); if(h && h.name) showSign(h.name, h.x, h.h + 1, h.z); if(openId === 'map' && (PHONE.on || h && places[h.id])){ walk.b = h && places[h.id] ? h.id : ''; map3.glow(walk.b || null); tell(); } } var l = Object.keys(pts)[0]; if(l) from = { x: pts[l].clientX, y: pts[l].clientY }; two = null; how = ''; if(l && map3) sky = !map3.ground(from.x, from.y); cv.style.cursor = 'grab'; };
+  var up = function(e){ delete pts[e.pointerId]; if(moved <= 6 && e.type === 'pointerup' && map3){ var h = shown ? null : nameAt(e.clientX, e.clientY) || map3.pick(e.clientX, e.clientY); if(shown) touchStage(e.clientX, e.clientY); if(h && h.name) showSign(h.name, h.x, h.h + 1, h.z); if(openId === 'map' && (PHONE.on || h && places[h.id])){ walk.b = h && places[h.id] ? h.id : ''; map3.glow(walk.b || null); tell(); showWalkPath(); } } var l = Object.keys(pts)[0]; if(l) from = { x: pts[l].clientX, y: pts[l].clientY }; two = null; how = ''; if(l && map3) sky = !map3.ground(from.x, from.y); cv.style.cursor = 'grab'; };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); addEventListener('blur', function(){ pts = {}; two = null; });
   // Two fingers on a touchpad slide the campus and pinching zooms it; a mouse wheel zooms. A wheel moves in whole notches (120), which a
   // touchpad reports as three times its pixels or not at all. The first event of a gesture decides for the rest of it.
@@ -669,7 +669,7 @@ var APPS = [
   { id: 'timetable', c: '#2f86e0', badge: function(){ if(needsLive(view.iso)) return ''; var t = nowT(), n = timed(view.iso).filter(function(i){ return i.eMin > t; }).length; return n ? n + ' left' : ''; }, hint: 'Your classes, rooms and notes', name: 'Timetable', me: true, words: 'class classes schedule day week lecture lab tutorial today tomorrow note notes material slides drive',
     body: ttBody },
   { id: 'map', c: '#35b44a', name: 'Campus map', words: 'map campus way direction hostel building mess gate walk where guest',
-    body: function(){ return '<p>' + (TILT > .7 ? 'Move the map with one finger. Pinch with two to zoom, twist them to turn it, and slide both up or down to tilt it.' : 'Drag to turn the campus. Slide it with the right mouse button, or two fingers on a touchpad. Pinch or use the wheel to zoom.') + ' Tap a building for its name.</p><p>The sun, moon and weather follow Ropar right now. Tap the weather under the clock to try other skies. Weather by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>, haze and fog from Chandigarh airport\'s reports through <a href="https://mesonet.agron.iastate.edu/" target="_blank" rel="noopener">Iowa State University</a>. The land around the campus comes from <a href="https://esa-worldcover.org/" target="_blank" rel="noopener">ESA WorldCover</a> 2021 (CC BY 4.0, contains modified Copernicus Sentinel data) and the hills from <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Terrain Tiles</a>.</p>' + walkHtml() + '<h2>The flat maps</h2>' + (onTeam() ? '<p>The team is choosing between two maps. Try both and say in the group which one you would use.</p>' : '') + '<div class="maps"><a href="/map-1"><b>Map 1</b>Walk or drive between 64 places, with the route drawn for you. Led by Yatharth Shrivastava.</a><a href="/map-2"><b>Map 2</b>The campus as a 2D game world, with roads for cars and paths for walking. Built by Piyush Tiwari.</a></div>'; } },
+    body: function(){ return '<p>' + (TILT > .7 ? 'Move the map with one finger. Pinch with two to zoom, twist them to turn it, and slide both up or down to tilt it.' : 'Drag to turn the campus. Slide it with the right mouse button, or two fingers on a touchpad. Pinch or use the wheel to zoom.') + ' Tap a building for its name.</p><p>The sun, moon and weather follow Ropar right now. Tap the weather under the clock to try other skies. Weather by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>, haze and fog from Chandigarh airport\'s reports through <a href="https://mesonet.agron.iastate.edu/" target="_blank" rel="noopener">Iowa State University</a>. The land around the campus comes from <a href="https://esa-worldcover.org/" target="_blank" rel="noopener">ESA WorldCover</a> 2021 (CC BY 4.0, contains modified Copernicus Sentinel data) and the hills from <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Terrain Tiles</a>.</p>' + walkHtml(); } },
   { id: 'attendance', c: '#ffc21a', badge: function(){ var m = marks(), l = sessions().filter(function(s){ return m[s.key] === 'a' || m[s.key] === 'm'; }), a = l.filter(function(s){ return m[s.key] === 'a'; }).length; return l.length ? Math.floor(a / l.length * 100) + '%' : ''; }, hint: 'How many more classes you can miss', name: 'Attendance', me: true, words: 'attendance bunk miss skip 75 percent present absent calculator tracker',
     body: attBody },
   { id: 'mess', c: '#ff8a1f', badge: function(){ var t = nowT(), w = E.mealWindows(view.iso).filter(function(x){ return t >= x.s && t < x.e; })[0]; return w && menuFor(view.iso) ? w.label[0].toUpperCase() + w.label.slice(1) : ''; }, name: 'Food', words: 'food mess menu breakfast lunch dinner eat hungry canteen cafe juice burger maggi nescafe amul chai coffee snacks timings',
@@ -1432,10 +1432,27 @@ function setBody(){
 }
 
 /* ================= walking the campus ================= */
-var walk = { a: '', b: '' }, hereSay = '', here = null;   // here: the block you were last found on
+var walk = { a: '', b: '', own: false }, hereSay = '', here = null, TOP_PITCH = 1.48, guideKey = '';   // here: the block you were last found on; own: the start was picked, not just taken to be your hostel
 function walkEnd(k){ return k === 'here' ? here && ['Where I am', here[0], here[1], here[0], here[1]] : places[k]; }
 function walkFar(){ var a = walkEnd(walk.a), b = walkEnd(walk.b); return a && b && walk.a !== walk.b ? map3.way([a[3], a[4]], [b[3], b[4]]) : null; }
 function farWords(m){ return 'About ' + Math.round(m * 3.07 / 10) * 10 + ' m, ' + Math.max(1, Math.round(m * 3.07 / 80)) + ' min on foot'; }
+// The way between From and To, drawn on the campus (Prathmesh). Seen from above once both are picked; from a start that was only assumed, the place itself stays in view.
+function showWalkPath(){
+  if(!map3) return false;
+  var on = openId === 'map' && walk.a && walk.b && walk.a !== walk.b, a = on ? walkEnd(walk.a) : null, z = on ? walkEnd(walk.b) : null;
+  if(!a || !z){ guideKey = ''; map3.preview(null); return false; }
+  var p = map3.preview([a[3], a[4]], [z[3], z[4]]); if(!p || !p.length || !walk.own){ guideKey = ''; return false; }
+  if(innerWidth > 760 && $('app').offsetWidth > innerWidth * .8) return true;
+  var f = freeSpace(), key = [walk.a, walk.b, a[3], a[4], z[3], z[4], Math.round(f.w), Math.round(f.h), Math.round(f.x * 100), Math.round(f.y * 100)].join('|');
+  if(key === guideKey) return true; guideKey = key;
+  var yaw = map3.cam.yaw, cy = Math.cos(yaw), sy = Math.sin(yaw), minX = 1e9, maxX = -1e9, minZ = 1e9, maxZ = -1e9;
+  p.forEach(function(q){ var rx = q[0] * cy - q[1] * sy, rz = q[0] * sy + q[1] * cy; if(rx < minX) minX = rx; if(rx > maxX) maxX = rx; if(rz < minZ) minZ = rz; if(rz > maxZ) maxZ = rz; });
+  var F = 1 / Math.tan(.26), fy = F * Math.min(1, innerWidth / innerHeight / .8), fx = fy * innerHeight / innerWidth, sp = Math.sin(TOP_PITCH);
+  var dX = (maxX - minX) / 2 * fx / Math.max(.08, f.w / innerWidth * .62), dZ = (maxZ - minZ) / 2 * sp * fy / Math.max(.08, f.h / innerHeight * .6);
+  var d = Math.max(90, Math.min(900, Math.max(dX, dZ))), midX = (minX + maxX) / 2, midZ = (minZ + maxZ) / 2;
+  map3.look({ x: midX * cy + midZ * sy, z: -midX * sy + midZ * cy, d: d, yaw: yaw, pitch: TOP_PITCH, smooth: true }, f, 1200);
+  mine = true; framed = f; return true;
+}
 function whereAmI(){
   if(!navigator.geolocation){ hereSay = 'This browser can\'t share a location.'; return tell(); }
   hereSay = 'Finding you\u2026'; tell();
@@ -1445,7 +1462,7 @@ function whereAmI(){
     else {
       var near = Object.keys(places).sort(function(a, b){ var d = function(k){ return Math.hypot(places[k][1] - c[0], places[k][2] - c[1]); }; return d(a) - d(b); })[0];
       hereSay = 'You\'re near ' + places[near][0] + ', give or take ' + off + ' m. A phone can\'t tell which room or floor you\'re in.';
-      here = c; walk.a = 'here'; spot = 'walk'; map3.glow(null); map3.stand(c[0], c[1]); lookAt(near, 1200, { x: c[0], z: c[1], d: 150 }); showSign('You are here', c[0], map3.roof(c[0], c[1], 1) + 6, c[1]);
+      here = c; walk.a = 'here'; walk.own = true; spot = 'walk'; map3.glow(null); map3.stand(c[0], c[1]); if(!showWalkPath()) lookAt(near, 1200, { x: c[0], z: c[1], d: 150 }); showSign('You are here', c[0], map3.roof(c[0], c[1], 1) + 6, c[1]);
     }
     tell();
   }, function(e){ hereSay = e.code === 1 ? PHONE.on ? 'Location is off for this app. You can allow it in your phone\'s settings.' : 'Location is switched off for this site. You can allow it in your browser\'s site settings.' : 'Couldn\'t find your location. Try again outdoors.'; tell(); }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 10000 });
@@ -1508,7 +1525,7 @@ function appClick(b, act){
   else if(act === 'sayno'){ sayAsk = false; renderApp(); }
   else if(has('unsay')){ if(confirm('Remove this announcement? It goes from everyone\'s list, but not from phones that already showed it.')) NATIVE.unannounce(v('unsay')).then(renderApp, function(e){ console.warn(e); sayErr = 'It wasn\'t removed. Try again.'; renderApp(); }); }
   else if(act === 'here') whereAmI();
-  else if(act === 'walk'){ var a = walkEnd(walk.a), z = walkEnd(walk.b); spot = 'walk'; map3.glow(walk.b); map3.stand(a[3], a[4]); lookAt(null, 0, { x: a[3], z: a[4], d: 120, pitch: TILT }); map3.go(z[3], z[4], function(){ map3.inside(); showSign(z[0], z[1], map3.roof(z[1], z[2]) + 1, z[2]); }, false, true); lookAt(walk.b, 900, { x: map3.me.x, z: map3.me.z, follow: map3.running(), d: innerWidth < innerHeight ? 95 : 75 }); }
+  else if(act === 'walk'){ guideKey = ''; map3.preview(null); var a = walkEnd(walk.a), z = walkEnd(walk.b); spot = 'walk'; map3.glow(walk.b); map3.stand(a[3], a[4]); lookAt(null, 0, { x: a[3], z: a[4], d: 120, pitch: TILT }); map3.go(z[3], z[4], function(){ map3.inside(); showSign(z[0], z[1], map3.roof(z[1], z[2]) + 1, z[2]); }, false, true); lookAt(walk.b, 900, { x: map3.me.x, z: map3.me.z, follow: map3.running(), d: innerWidth < innerHeight ? 95 : 75 }); }
   else if(b.id === 'backBtn') location.hash = trail[trail.length - 1] || '';
   else return false;
   return true;
@@ -1548,7 +1565,7 @@ function appChange(el){
   if(k){ n = k === 'arrive' ? el.value : +el.value; if(n === '' || (k !== 'arrive' && !(n >= +el.min && n <= +el.max))){ el.value = S.settings[k]; return; } S.settings[k] = n; store(RHYTHM, S.settings); stale = true; }
   else if(el.id === 'myMess'){ liveAt(live_ ? live_.h : 'away', el.value); el.blur(); goTo(false); }
   else if(el.id === 'gfx'){ store(GFX, el.value); el.blur(); map3.graphics(el.value); $('gfxNote').textContent = gfxNote(); }
-  else if(el.hasAttribute('data-walk')){ walk[el.getAttribute('data-walk')] = el.value; el.blur(); renderApp(); }
+  else if(el.hasAttribute('data-walk')){ walk[el.getAttribute('data-walk')] = el.value; walk.own = true; el.blur(); renderApp(); showWalkPath(); }
 }
 // A greeting for right now (build/greet.js): a new one each visit, when the hour, the sky or your day changes, and after you have been away a while.
 var greeted = null, GREETED = 'thirtyatrpr_greeted', HOSTEL_SAY = { satluj: 'Satluj', beas: 'Beas', chenab: 'Chenab', brahma: 'Brahmaputra', raavi: 'Raavi', chint: 'Chintpurni' };
@@ -1659,7 +1676,7 @@ function route(first){
   openArg = arg; calOpen = false; $('backBtn').hidden = !trail.length;
   var tile = $('tiles').querySelector('[data-id="' + (id || from) + '"]'), box = tile && tile.firstChild.getBoundingClientRect();
   if(id && !from) homeY = scrollY;
-  openId = id; if(id !== 'map') nameOnly = null; if(PHONE.on) document.documentElement.classList.toggle('own-screen', !!id && PHONE.own(id));   // before the page's own screen shows, or it flashes behind the app's
+  openId = id; if(id !== 'map'){ nameOnly = null; guideKey = ''; if(map3) map3.preview(null); } if(PHONE.on) document.documentElement.classList.toggle('own-screen', !!id && PHONE.own(id));   // before the page's own screen shows, or it flashes behind the app's
   $('home').hidden = !!id; $('app').hidden = !id; $('pin').hidden = !!id || !places[spot]; undo = null;
   telEdit = telErr = ''; if(id === 'attendance') setTimeout(function(){ syncMarks(true); }, first ? 1500 : 0); if(id === 'squads') setTimeout(function(){ syncSquads(true); }, first ? 1500 : 0);
   document.title = 'Home (draft) — THIRTY@RPR'; if(id === 'resources') NATIVE.open(function(){ if(openId === 'resources') tell(); });

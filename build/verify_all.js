@@ -2213,7 +2213,7 @@ allPass &= (function(){
     assert(own.sort().join() === 'attendance,exams,squads,timetable', 'which tiles need a timetable: ' + own);
     assert(shut(null, '2026CSM1005')({ me: true }) && shut(null, '2026CSM1005')({ id: 'news' }) && !shut(null, '2026CSM1005')({}), 'a senior sees the rest only'); assert(!shut({}, '2026AIB1099')({ me: true }), 'the batch sees all'); assert(!shut(null, '')({ me: true }), 'signed out, all twelve still show and lead to the sign-in');
     assert(/all = APPS\.filter\(function\(a\)\{ return \(!a\.off \|\| a\.wide\) && !shut\(a\)/.test(src) && /x\.id !== 'person' && !shut\(x\)/.test(src) && /function tilesFor\(big\)\{ return APPS\.filter\(function\(a\)\{ return !shut\(a\)/.test(ph), 'the tiles, Find and the app all follow it');
-    assert(src.includes("(onTeam() ? '<p>The team is choosing between two maps.") && src.split('choosing between two maps').length === 2, 'the note about the two maps is for the team');
+    assert(!/The flat maps/.test(src) && !/The flat maps/.test(require('fs').readFileSync(require('path').join(__dirname, '../android/app/src/main/java/com/thirtyatrpr/app/CampusMap.kt'), 'utf8')), 'the two older maps are not offered any more');
     console.log('PASS', name);
   } catch (e) { allPass = false; console.log('FAIL', name, '-', e.message.slice(0, 400)); }
 })();
@@ -2274,6 +2274,16 @@ allPass &= (function(){
     S.LIST.forEach(s => { assert(s.say.join('') && !/…/.test(s.say.join('')) && s.emo && typeof s.draw === 'function' && made[s.id], s.id + ' is whole'); [s.id + '.webp', s.id + '-top.webp'].forEach(f => assert(fs.statSync(path.join(dir, f)).size > 500, f)); });
     require('assert').deepStrictEqual(fs.readdirSync(dir).filter(f => /-top\.webp$/.test(f)).map(f => f.slice(0, -9)).sort(), ids.slice().sort(), 'no place is left over'); assert(made.v > 0, 'the set is numbered');
     const kt = f => fs.readFileSync(path.join(__dirname, '../android/app/src/main/java/com/thirtyatrpr/app/' + f), 'utf8'); assert(kt('Stickers.kt').includes('mutableIntStateOf(' + ids.length + ')') && kt('Home.kt').includes('Egg(act)') && /\n    stickers: stickers|[ ,{]stickers: stickers/.test(fs.readFileSync(path.join(__dirname, 'phone.js'), 'utf8')), 'the app opens them from the logo');
+    console.log('PASS', name);
+  } catch (e) { allPass = false; console.log('FAIL', name, '-', e.message.slice(0, 400)); }
+})();
+
+(function(){ const name = 'Campus map: the way is drawn once both ends are known, and seen from above only from a start you picked yourself';
+  try {
+    const src = require('fs').readFileSync(require('path').join(__dirname, 'home.js'), 'utf8'), fn = src.match(/\nfunction showWalkPath\(\)\{[\s\S]*?\n\}/)[0];
+    const run = (walk, open) => { let drawn = null, seen = null; const map3 = { cam: { yaw: .4 }, preview: (a, b) => (drawn = a && b ? [a, b] : null), look: (to) => { seen = to; } };
+      const on = new Function('map3', 'walk', 'openId', 'walkEnd', 'freeSpace', 'innerWidth', 'innerHeight', '$', 'var guideKey = "", TOP_PITCH = 1.48, mine, framed;' + fn + ';return showWalkPath();')(map3, walk, open, k => ({ a: ['A', 0, 0, 10, 20], b: ['B', 0, 0, 200, 90] })[k], () => ({ w: 400, h: 500, x: 0, y: 0 }), 400, 800, () => ({ offsetWidth: 400 })); return [on, !!drawn, seen && seen.pitch]; };
+    const eq = require('assert').deepStrictEqual; eq(run({ a: 'a', b: 'b', own: true }, 'map'), [true, true, 1.48]); eq(run({ a: 'a', b: 'b', own: false }, 'map'), [false, true, null]); eq(run({ a: 'a', b: 'a', own: true }, 'map'), [false, false, null]); eq(run({ a: 'a', b: 'b', own: true }, 'team'), [false, false, null]);
     console.log('PASS', name);
   } catch (e) { allPass = false; console.log('FAIL', name, '-', e.message.slice(0, 400)); }
 })();

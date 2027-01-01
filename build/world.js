@@ -6,7 +6,7 @@ var WORLD = (function(){
 var soft = false;   // while the light glides under a finger, a phone draws fewer pixels
 var gl, cv, cam = { x: 399, z: 140, d: 330, yaw: .42, pitch: .74, h: 1.5 }, off = { x: 0, y: 0 }, W = 1, H = 1, dpr = 1, D = null, ready = false;
 var prog, U = {}, vao, count = 0, cube, texH, texS, H0, HT, HR, M0, H2, M2, kinds = [], EX = {}, light = null, glow = -1, dirty = false, raf = 0, last = 0;
-var room = null, inner = {}, sheets = [0, 0], outside = null, fly = null, run = null, resting = false, me = { x: 0, z: 0, a: 0, step: 0, on: false }, coins = [], onframe = function(){}, calm = false;
+var room = null, inner = {}, sheets = [0, 0], outside = null, fly = null, run = null, guide = null, resting = false, me = { x: 0, z: 0, a: 0, step: 0, on: false }, coins = [], onframe = function(){}, calm = false;
 var held = false, lean = false,   // lean: native screens move over the campus (the Android app), so it leaves the graphics chip room
    tick = 0, wx = { cloud: 0, rain: 0, fog: 0, wind: [0, 0], gust: 0, storm: false }, blow = [0, 0], blown = [0, 0], drift = [0, 0], flash = 0, nextFlash = 0, pace = 40, slow = 0, timer = 0, skyP, rainP, landP, signP, milkP, board = {}, bare, rings = [], around = null, lens, fast = true;
 var SKYF = 'uniform vec3 uS1,uS2,uHalo,uSd;uniform float uCl;' +
@@ -1378,6 +1378,7 @@ function scene(){
     shared(L.p, u); gl.uniform3fv(u.uEye, eye); gl.uniform1f(u.uD, clearTo()); gl.uniform2f(u.uWind, blow[0], blow[1]); gl.uniform2f(u.uBlow, blown[0], blown[1]);
     gl.uniformMatrix4fv(u.uVP, false, VP); gl.uniform1i(u.uGlow, glow); gl.uniform4fv(u['uIn[0]'], inside); gl.uniform3fv(u.uSun, light.dir); gl.uniform4fv(u['uWho[0]'], near); gl.uniformMatrix4fv(u.uM, false, ONE); gl.uniform1i(u.uMat, -1); };
   wear({ p: prog, u: U }); drawCampus(VP, eye, wear);
+  drawGuide();
   var cs = Math.max(.24, Math.min(.42, cam.d * .004)); coins.forEach(function(c){ if(c.got) return; var P = place(c.x, .16, c.z, last / 260 + c.x, cs); boxAt(EX.coin, .8, 1, .22, 0, 0, 0, P); boxAt(EX.coin2, .3, .55, .26, 0, .22, 0, P); });
   if(onStage()) perform(performance.now()); else if(me.on || play) person();
   if((play || onStage()) && hi.on && !hi.still) drawGrass();
@@ -1411,9 +1412,9 @@ function frame(now){
   var dt = Math.max(0, Math.min(50, now - last)); last = now;
   if(play){ fly = null; off.x = off.y = 0; walk(dt); }
   if(fly){
-    var t = Math.max(0, Math.min(1, (now - fly.t0) / fly.ms)), e = ease(t), a = fly.a, b = fly.b;
+    var t = Math.max(0, Math.min(1, (now - fly.t0) / fly.ms)), e = fly.smooth ? t * t * t * (t * (t * 6 - 15) + 10) : ease(t), a = fly.a, b = fly.b;
     if(b.follow && run){ b.x = me.x; b.z = me.z; }
-    cam.x = a.x + (b.x - a.x) * e; cam.z = a.z + (b.z - a.z) * e; cam.d = a.d + (b.d - a.d) * e + Math.sin(Math.PI * e) * fly.up; cam.yaw = a.yaw + (b.yaw - a.yaw) * e; cam.pitch = a.pitch + (b.pitch - a.pitch) * e; cam.h = a.h + (b.h - a.h) * e;
+    cam.x = a.x + (b.x - a.x) * e; cam.z = a.z + (b.z - a.z) * e; cam.d = fly.smooth ? a.d * Math.pow(b.d / a.d, e) : a.d + (b.d - a.d) * e + Math.sin(Math.PI * e) * fly.up; cam.yaw = a.yaw + (b.yaw - a.yaw) * e; cam.pitch = a.pitch + (b.pitch - a.pitch) * e; cam.h = a.h + (b.h - a.h) * e;
     off.x = a.ox + (b.ox - a.ox) * e; off.y = a.oy + (b.oy - a.oy) * e;
     if(t >= 1) fly = null;
   }
@@ -1474,6 +1475,43 @@ function route(a, b, hand){
   return p.map(function(c, i){ if(!i || i === p.length - 1) return c; var a = 0, b = 0, m = 0; for(var o = -2; o <= 2; o++){ var r = p[Math.max(0, Math.min(p.length - 1, i + o))]; a += r[0]; b += r[1]; m++; } return [a / m, b / m]; });
 }
 
+function setGuide(p){
+  if(!p || p.length < 2){ guide = null; return null; }
+  var len = [0], total = 0;
+  for(var i = 1; i < p.length; i++){ total += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); len.push(total); }
+  if(total < .5){ guide = null; return null; }
+  guide = { p: p, len: len, total: total };
+  return p;
+}
+function drawGuide(){
+  if(!guide || play || onStage() || room || hi.still) return;
+  var p = guide.p, len = guide.len, total = guide.total, n = p.length - 1;
+  var w = Math.max(.6, cam.d * .0058), dash = Math.max(2.2, cam.d * .018), period = dash + Math.max(1.8, cam.d * .014);
+  var segs = [], s0 = 0, i0 = 0;
+  while(s0 < total){
+    var s1 = Math.min(total, s0 + dash);
+    while(i0 < n && len[i0 + 1] <= s0) i0++;
+    for(var i = i0; i < n && len[i] < s1; i++){
+      var aL = len[i], bL = len[i + 1], sl = bL - aL; if(sl < 1e-4) continue;
+      var t0 = Math.max(0, (s0 - aL) / sl), t1 = Math.min(1, (s1 - aL) / sl);
+      var ax = p[i][0] + (p[i + 1][0] - p[i][0]) * t0, az = p[i][1] + (p[i + 1][1] - p[i][1]) * t0;
+      var bx = p[i][0] + (p[i + 1][0] - p[i][0]) * t1, bz = p[i][1] + (p[i + 1][1] - p[i][1]) * t1;
+      var dx = bx - ax, dz = bz - az, l = Math.hypot(dx, dz);
+      if(l > 1e-3) segs.push([(ax + bx) / 2, (az + bz) / 2, Math.atan2(dx, dz), l]);
+    }
+    s0 += period;
+  }
+  if(!segs.length) return;
+  gl.disable(gl.DEPTH_TEST);
+  if(U.uKey) gl.uniform4f(U.uKey, 0, 1, 0, .28);
+  var pad = w * .28;
+  segs.forEach(function(g){ boxAt(EX.hair, w * 1.48, .03, g[3] + pad, 0, 0, 0, place(g[0], .14, g[1], g[2], 1)); });
+  if(U.uKey) gl.uniform4f(U.uKey, 0, 1, 0, 1);
+  segs.forEach(function(g){ boxAt(EX.coin, w, .05, g[3] + .02, 0, 0, 0, place(g[0], .15, g[1], g[2], 1)); });
+  if(U.uKey) gl.uniform4f(U.uKey, 0, 0, 0, 0);
+  gl.enable(gl.DEPTH_TEST);
+}
+
 var API = {
   // Before the campus data is here: open the graphics and start on the shaders, all at once and in the background where the browser can.
   warm: function(canvas){
@@ -1529,10 +1567,10 @@ var API = {
     var at = fly ? fly.b : cam;   // what isn't asked for stays where the camera is going, not where it happens to be on the way
     var b = { x: to.x == null ? at.x : to.x, z: to.z == null ? at.z : to.z, d: to.d || at.d, yaw: to.yaw == null ? at.yaw : to.yaw, pitch: to.pitch == null ? at.pitch : to.pitch, h: to.h == null ? 1.5 : to.h, ox: o.x, oy: o.y, follow: to.follow };
     if(calm || !ms){ fly = null; cam.x = b.x; cam.z = b.z; cam.d = b.d; cam.yaw = b.yaw; cam.pitch = b.pitch; cam.h = b.h; off.x = b.ox; off.y = b.oy; return touch(); }
-    fly = { a: { x: cam.x, z: cam.z, d: cam.d, yaw: cam.yaw, pitch: cam.pitch, h: cam.h, ox: off.x, oy: off.y }, b: b, t0: performance.now(), ms: ms, up: to.follow ? 0 : Math.min(60, Math.hypot(b.x - cam.x, b.z - cam.z) * .25) };
+    fly = { a: { x: cam.x, z: cam.z, d: cam.d, yaw: cam.yaw, pitch: cam.pitch, h: cam.h, ox: off.x, oy: off.y }, b: b, t0: performance.now(), ms: ms, up: to.follow || to.smooth ? 0 : Math.min(60, Math.hypot(b.x - cam.x, b.z - cam.z) * .25), smooth: !!to.smooth };
     last = performance.now(); kick();
   },
-  turn: function(dy, dp){ fly = null; if(run) run.follow = false; cam.yaw += dy; cam.pitch = Math.max(room ? .1 : -1.2, Math.min(1.25, cam.pitch + dp)); touch(); },
+  turn: function(dy, dp){ fly = null; if(run) run.follow = false; cam.yaw += dy; cam.pitch = Math.max(room ? .1 : -1.2, Math.min(room ? 1.25 : 1.52, cam.pitch + dp)); touch(); },
   // Slide over the ground so the spot under the fingers stays under them. dx and dy are in screen pixels.
   pan: function(dx, dy){
     if(!ready || !B) return; fly = null; if(run) run.follow = false;
@@ -1567,6 +1605,7 @@ var API = {
   inside: function(){ me.on = false; touch(); },   // through the door
   // The walk between two spots, in blocks (3.07 m each).
   way: function(a, b){ var p = route(a, b), n = 0; if(!p) return null; for(var i = 1; i < p.length; i++) n += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); return n; },
+  preview: function(a, b){ var p = a && b ? setGuide(route(a, b)) : setGuide(null); touch(); return p; },
   me: me, cam: cam, project: project, pick: pick, running: function(){ return !!run; }, following: function(){ return !!run && !!run.follow; },
   // Where to stand so the camera sees you: the first open ground in front of a building.
   front: function(x, z, yaw){ var free = 0; for(var s = 0; s < 60; s++){ var X = Math.floor(x + Math.sin(yaw) * s), Z = Math.floor(z + Math.cos(yaw) * s); if(X < 1 || Z < 1 || X >= D.nx - 1 || Z >= D.ny - 1) break; free = H0[Z * D.nx + X] ? 0 : free + 1; if(free === 5) return [X, Z]; } return [x, z]; },
@@ -1654,10 +1693,10 @@ var API = {
   shots: function(list, l, w, h, high, sky){
     if(!ready || !light) return []; hi.still = !high;
     var inn = room, foot = play; room = play = null;
-    var play_ = stage, h_ = cam.h; stage = null; cam.h = 1.5; var was = { cam: Object.assign({}, cam), off: Object.assign({}, off), light: light, wx: wx, W: W, H: H, dpr: dpr, on: me.on, coins: coins, glow: glow }, out;
-    me.on = false; coins = []; glow = -1; light = l; wx = sky || { cloud: .1, rain: 0, fog: 0, wind: [0, 0], gust: 0, storm: false }; shade(l.dir); W = w; H = h; dpr = 2; cv.width = w * 2; cv.height = h * 2; off.x = off.y = 0;
+    var play_ = stage, h_ = cam.h; stage = null; cam.h = 1.5; var was = { cam: Object.assign({}, cam), off: Object.assign({}, off), light: light, wx: wx, W: W, H: H, dpr: dpr, on: me.on, coins: coins, glow: glow, guide: guide }, out;
+    me.on = false; coins = []; glow = -1; guide = null; light = l; wx = sky || { cloud: .1, rain: 0, fog: 0, wind: [0, 0], gust: 0, storm: false }; shade(l.dir); W = w; H = h; dpr = 2; cv.width = w * 2; cv.height = h * 2; off.x = off.y = 0;
     try { out = list.map(function(v){ if(v.light){ light = v.light; wx = v.sky; shade(light.dir); } ['x', 'z', 'd', 'yaw', 'pitch'].forEach(function(k){ if(v[k] != null) cam[k] = v[k]; }); draw(true); var c = document.createElement('canvas'); c.width = w * 2; c.height = h * 2; c.getContext('2d').drawImage(cv, 0, 0); return c; }); }
-    finally { Object.assign(cam, was.cam); Object.assign(off, was.off); light = was.light; wx = was.wx; W = was.W; H = was.H; dpr = was.dpr; me.on = was.on; coins = was.coins; glow = was.glow; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); shade(light.dir); room = inn; play = foot; hi.still = false; stage = play_; cam.h = h_; draw(true); }
+    finally { Object.assign(cam, was.cam); Object.assign(off, was.off); light = was.light; wx = was.wx; W = was.W; H = was.H; dpr = was.dpr; me.on = was.on; coins = was.coins; glow = was.glow; guide = was.guide; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); shade(light.dir); room = inn; play = foot; hi.still = false; stage = play_; cam.h = h_; draw(true); }
     return out;
   }
 };

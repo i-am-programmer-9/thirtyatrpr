@@ -150,9 +150,6 @@ a{ color:inherit; } button, input, textarea{ font:inherit; }
 .person{ padding:16px 0; } .person + .person{ border-top:1px solid var(--line); } .person h2{ margin:0 0 4px !important; font-size:19px !important; }
 .person p{ margin:0 0 3px !important; color:var(--ink-soft); } .person a{ color:var(--gold); font-size:13px; }
 .data-people{ columns:3 180px; padding:0; list-style:none; margin:0; font-size:13.5px; line-height:1.9; } .data-people small{ color:var(--ink-faint); }
-.maps{ display:grid; grid-template-columns:1fr 1fr; gap:18px; } .maps a{ text-decoration:none; } .maps b{ font-size:17px; display:block; margin-bottom:4px; } .maps a{ background:var(--well);  padding:18px; }
-.maps a:hover b{ text-decoration:underline; text-underline-offset:3px; }
-@media (max-width:600px){ .maps{ grid-template-columns:1fr; } }
 
 
 /* ---- the rest of the features ---- */
@@ -160,7 +157,7 @@ a{ color:inherit; } button, input, textarea{ font:inherit; }
 .trouble{ position:fixed; z-index:9; left:0; right:0; bottom:0; margin:0; padding:12px; background:#1c1b3a; color:#fff; text-align:center; font-weight:700; } .late{ visibility:hidden; animation:late 0s 12s forwards; } .ready .late{ display:none; } @keyframes late{ to{ visibility:visible; } }
 #app{ transition:none; } #app.roomy{ width:min(1180px, 100vw - 32px); } #app.wide{ width:min(1500px, 100vw - 32px); } #app.wide #panel{ height:100%; }
 .size i{ display:block; width:18px; height:18px; margin:2px auto 0; background:conic-gradient(currentColor 0 0) 0 0/8px 3px, conic-gradient(currentColor 0 0) 0 0/3px 8px, conic-gradient(currentColor 0 0) 100% 100%/8px 3px, conic-gradient(currentColor 0 0) 100% 100%/3px 8px; background-repeat:no-repeat; } .bar .icon-btn{ flex:none; background:var(--card); } .bar .icon-btn:hover{ background:#ffd21f; }
-#appBody a:not(.btn):not(.hit):not(.maps a):not(.book):not(.res a){ color:var(--gold); font-weight:600; } .more{ color:var(--gold); font-weight:700; margin-left:10px; }
+#appBody a:not(.btn):not(.hit):not(.book):not(.res a){ color:var(--gold); font-weight:600; } .more{ color:var(--gold); font-weight:700; margin-left:10px; }
 .link{ border:0; background:none; padding:4px 0; color:var(--gold); font-weight:700; text-decoration:underline; text-underline-offset:3px; cursor:pointer; text-align:left; } .link.bad{ color:var(--rose); } .btn.red{ background-color:var(--bad); } .btn:disabled{ opacity:.45; pointer-events:none; }
 .date{ border:0; background:none; color:var(--ink); cursor:pointer; min-width:190px; padding:8px 6px; font:400 22px/1.1 var(--pix); text-align:center; } .date::after{ content:''; display:inline-block; margin:0 0 3px 9px; border:5px solid #0000; border-top-color:var(--ink); border-bottom:0; } .date:hover{ background:var(--well); } .days{ flex-wrap:wrap; }
 .chips{ display:flex; flex-wrap:wrap; gap:7px; margin-bottom:14px; } .chip, .member{ border:0; background:var(--well); color:var(--ink); font-weight:700; font-size:13.5px; padding:9px 12px; --n:3px; clip-path:var(--notch); } .chip{ cursor:pointer; } .chip:hover{ background:var(--tip); color:var(--tip-ink); } .chip[aria-pressed="true"], .chip.active{ background:var(--on); color:var(--on-ink); } .chip small, .member small{ font-weight:500; opacity:.8; }

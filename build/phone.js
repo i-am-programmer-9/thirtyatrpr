@@ -245,14 +245,14 @@ var PHONE = (function(){
     busiest: function(){ var l = []; for(var i = 0; i < 7; i++) l.push(E.addDaysISO(view.iso, i)); return E.venueLoadLeaderboard(l).slice(0, 10).map(function(b){ return { name: b.venue.name, m: b.minutes }; }); },
     rooms: function(name, iso, t){ view = { iso: iso, t: t }; location.hash = 'rooms' + (name ? '/' + encodeURIComponent(name) : ''); route(); moveTime(); push(); },
     takers: function(code){ var l = E.courseTakers(code), id = 'course:' + code, n = E.nextCourseSession(code, E.todayISO(), 0, 14); E.UNIT_BY_ID[id] = { id: id, idxs: l, mask: E.maskOf(l), size: l.length, label: code + ' students' }; was.push(ops); ops = [{ op: 'add', id: id }]; if(n) toDay(n.iso); location.hash = 'spectate'; },
-    show: function(id){ if(!places[id]) return; location.hash = 'map'; route(); window.PHONE.place(id); },
-    place: function(id){ var p = places[id]; if(!p){ walk.b = ''; if(map3) map3.glow(null); return push(); } if(map3) map3.glow(id); walk.b = id; sent = Date.now(); lookAt(id, 1000, { d: 150 }); showSign(p[0], p[1], map3.roof(p[1], p[2]) + 1, p[2]); push(); },
-    from: function(id){ walk.a = id; push(); },
+    show: function(id){ if(!places[id]) return; walk.own = false; location.hash = 'map'; route(); window.PHONE.place(id); },
+    place: function(id){ var p = places[id]; if(!p){ walk.b = ''; guideKey = ''; if(map3){ map3.glow(null); map3.preview(null); } return push(); } if(map3) map3.glow(id); walk.b = id; sent = Date.now(); if(!showWalkPath()) lookAt(id, 1000, { d: 150 }); showSign(p[0], p[1], map3.roof(p[1], p[2]) + 1, p[2]); push(); },
+    from: function(id){ walk.a = id; walk.own = true; showWalkPath(); push(); },
     only: function(kind){ nameOnly = kind ? function(k){ return SORT[k] === kind || k === walk.b; } : null; if(map3 && kind) lookAt(null, 800, WHOLE); else if(map3) map3.redraw(); },
     pick: function(id){ if(id) setSetup('see', id); setSetup(id ? 'go' : 'skip'); push(); },   // apps before 3.2
     setup: function(what, a, b){ setSetup(what, a, b); }, hello: function(on){ hello_(on); },
     game: function(){ GAME.start(); }, stickers: stickers, names: function(){ $('namesBtn').click(); }, room: function(){ $('roomBtn').click(); },
-    free: function(t, b){ var flat = root.classList.contains('flat'), first = !placed; root.classList.toggle('flat', innerWidth > innerHeight); placed = true; gap = { t: t, b: b }; if(started && map3 && (!openId || own(openId) || setup)) setup || shown ? lookAt(openPlace(), first ? 0 : 500) : openId === 'map' && places[walk.b] && (Date.now() - sent < 1500 || (innerWidth > innerHeight) !== flat) ? lookAt(walk.b, 900, { d: 150 }) : reframe(first ? 0 : 400); }, again: function(){ last = ''; push(); }
+    free: function(t, b){ var flat = root.classList.contains('flat'), first = !placed; root.classList.toggle('flat', innerWidth > innerHeight); placed = true; gap = { t: t, b: b }; if(started && map3 && (!openId || own(openId) || setup)) setup || shown ? lookAt(openPlace(), first ? 0 : 500) : openId === 'map' && places[walk.b] && (Date.now() - sent < 1500 || (innerWidth > innerHeight) !== flat) ? (showWalkPath() || lookAt(walk.b, 900, { d: 150 })) : reframe(first ? 0 : 400); }, again: function(){ last = ''; push(); }
   };
   // Your character in a few poses, for the notifications: sent again only when you look different.
   var wore = '', dressing = 0;

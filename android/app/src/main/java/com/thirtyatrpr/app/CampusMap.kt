@@ -166,7 +166,6 @@ private fun JSONObject.fits(q: String) = getString("name").contains(q.trim(), tr
                 Row(Modifier.press { show((if (start) "from('" else "place('") + id + "')") }.clip(rememberNotch(4.dp)).background(if (on) Gold else look.well).lit(Color.Transparent, Color(0x22000000), 0.dp, 4.dp).padding(10.dp, 8.dp, 11.dp, 12.dp), Arrangement.spacedBy(7.dp), Alignment.CenterVertically) { Box(Modifier.size(9.dp).background(c)); Plain(x.getString("name"), 14.sp, if (on) Deep else look.ink, 700, maxLines = 1) } } } }
         }
         if (q.isBlank() && !start) {
-            item { Heading("The flat maps"); Plain("They open in your browser.", color = look.soft); Spacer(Modifier.height(10.dp)); Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf(1, 2).forEach { n -> BlockButton("Map $n", size = 18.sp) { act.visit("https://thirtyatrpr.web.app/map-$n") } } } }
             item { Heading("Where it comes from"); Plain("Your location is only used on this phone, and is never sent to us. Weather by Open-Meteo. The land around the campus comes from ESA WorldCover 2021 (CC BY 4.0, contains modified Copernicus Sentinel data) and the hills from Terrain Tiles.", 13.sp, look.soft) }
         }
     }

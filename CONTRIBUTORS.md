@@ -43,6 +43,7 @@ Everyone whose idea, design, data or code is in THIRTY@RPR. Written by `build/sp
 - Suggested counting lectures, tutorials and labs separately in Attendance, showing course codes, and checking the attendance rule against the new handbook.
 - Spotted that the inside of the library was wrong, and that the row of apps was cut off in Firefox.
 - Spotted that Attendance counted too many classes in March and April, from the calendar's own count of class days.
+- Built the yellow line on the campus map that shows the way between two places, with the view from above.
 
 ## Arshdeep Singh
 
