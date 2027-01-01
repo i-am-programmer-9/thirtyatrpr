@@ -90,6 +90,10 @@ Everyone whose idea, design, data or code is in THIRTY@RPR. Written by `build/sp
 - Found that “Show on the map” opened a blank map.
 - Helped find that “See your first day” opened the wrong day.
 
+## Bhaswat Das
+
+- Corrected the days of the IK101 class in Semester 1.
+
 ## Parv Singla
 
 - Our senior. Made the Iota campus map that the team used as a reference.

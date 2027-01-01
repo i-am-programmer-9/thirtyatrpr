@@ -18,7 +18,7 @@
     },
     "uses": {
       "n": {
-        ".read": "auth != null && auth.token.email_verified == true && auth.token.email.toLowerCase().matches(/^(2026aib1045|2026aib1048|2026aib1083|2026aib1099|2026ceb1154|2026chb1105|2026csb1189|2026csb1252|2026eeb1313|2026eeb1341|2026eeb1345|2026eeb1352|2026epb1464|2026esb1487|2026esb1501|2026mcb1513|2026mcb1555|2026meb1641)@iitrpr[.]ac[.]in$/)",
+        ".read": "auth != null && auth.token.email_verified == true && auth.token.email.toLowerCase().matches(/^(2026aib1003|2026aib1045|2026aib1048|2026aib1083|2026aib1099|2026ceb1154|2026chb1105|2026csb1189|2026csb1252|2026eeb1313|2026eeb1341|2026eeb1345|2026eeb1352|2026epb1464|2026esb1487|2026esb1494|2026esb1501|2026mcb1513|2026mcb1521|2026mcb1523|2026mcb1555|2026meb1641)@iitrpr[.]ac[.]in$/)",
         "$kind": {
           "$day": {
             ".write": "auth != null && auth.token.email_verified == true && auth.token.email.endsWith('@iitrpr.ac.in') && ($kind == 'all' || $kind == 'app' || $kind == 'get') && $day == '' + (now + 19800000 - (now + 19800000) % 86400000) / 86400000 && newData.isNumber() && newData.val() == (data.exists() ? data.val() : 0) + 1 && !data.parent().parent().parent().child('who').child($kind).child($day).child(auth.uid).exists() && newData.parent().parent().parent().child('who').child($kind).child($day).child(auth.uid).val() == true"
