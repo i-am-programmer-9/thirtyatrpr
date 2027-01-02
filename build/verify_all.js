@@ -2346,6 +2346,9 @@ allPass &= (function(){
     assert(plan(3, -1, {[day(3)]: 4}).next === day(3) && /^4° warmer than/.test(plan(3, -1, {[day(3)]: 4}).note), 'a warmer day after the due one');
     assert(plan(3, -1, {[day(1)]: 4}).next === day(1) && plan(3, -1, {[day(1)]: .4}).next === day(2), 'or before it, never for a hair');
     assert(plan(3, -1, {[day(5)]: 9}).next === day(2) && plan(1, -1, {[day(1)]: 9}).next === today, 'never far from it, and daily stays daily');
+    assert(plan(3, null, {[day(1)]: 4}).next === day(1) && plan(3, null, {}).next === today && plan(1, null, {[day(1)]: 9}).next === today, 'the first bath waits for a warmer tomorrow too');
+    { const r = plan(2, 0, {[day(1)]: 9, [day(3)]: 9}).rows.map(x => x.say.startsWith('Bath at')); assert(r[3] && !r.some((v, i) => v && r[i + 1]) && !r[1], 'never two days running'); }
+    assert(ctx.bathPlan({n: 3, log: [], since: day(-2)}, today, 410, warm({[day(1)]: 9})).next === today, 'but never keeps waiting');
     assert(plan(3, -9, {[day(1)]: 9}).next === today && plan(3, -4, {[day(1)]: 9}).next === today, 'a long overdue bath waits no more');
     saved.log = []; E.busyIntervals = (_, iso) => iso === today ? [{s:420,e:1260}] : [];
     assert(pattern() === 'XB--B--' && ctx.bathData().next === day(1), 'blocked day shifts later baths');

@@ -1025,9 +1025,9 @@ function bathSlot(busy, meals, temp, from){
   return best;
 }
 // The gap is a rough one: a bath may come a little before or after its due day when that day is warmer.
-// Every day away from it costs half a degree, so a hair's difference moves nothing. The span is counted from the last bath, so a missed one never keeps sliding.
+// Every day away from it costs half a degree, so a hair's difference moves nothing. The span is counted from the last bath, or from the day this was set up, so a missed one never keeps sliding.
 function bathPlan(x, today, now, forecast){
-  var due = x.log.length ? E.addDaysISO(x.log[0], x.n) : today, slack = x.n < 2 ? 0 : Math.max(1, Math.round(x.n / 4)), first = !x.log.length;
+  var due = x.log.length ? E.addDaysISO(x.log[0], x.n) : x.since || today, slack = x.n < 2 ? 0 : Math.max(1, Math.round(x.n / 4));
   var p = { rows: [], strip: [], note: '', taken: x.log[0] === today }, days = [], slots = {}, say = {};
   for(var d = today; forecast(d); d = E.addDaysISO(d, 1)) days.push(d);
   function slot(iso){
@@ -1039,9 +1039,10 @@ function bathPlan(x, today, now, forecast){
   }
   function off(a, b){ return Math.round(Math.abs(Date.parse(a) - Date.parse(b)) / 864e5); }
   var end = days[days.length - 1];
+  var last = x.log[0];
   while(end && due <= end){
-    var from = first ? today : E.addDaysISO(due, -slack), to = first ? today : E.addDaysISO(due, slack), pick = null, top = -99; first = false;
-    if(from <= x.log[0]) from = E.addDaysISO(x.log[0], 1);
+    var from = E.addDaysISO(due, -slack), to = E.addDaysISO(due, slack), pick = null, top = -99;
+    if(last && from < E.addDaysISO(last, Math.min(x.n, 2))) from = E.addDaysISO(last, Math.min(x.n, 2));   // never two days running, unless it is every day
     if(from < today) from = today;
     if(to < from) to = from;
     days.forEach(function(iso){
@@ -1067,7 +1068,7 @@ function bathPlan(x, today, now, forecast){
         p.strip.push({ time: T(a).replace(':00', ''), temp: Math.round(temp[i]) + '°', mark: mark });
       }
     }
-    due = E.addDaysISO(pick, x.n);
+    last = pick; due = E.addDaysISO(pick, x.n);
   }
   p.rows = days.filter(function(iso){ return !p.wait || iso < due || say[iso]; }).map(function(iso){ return { day: shortDay(iso), say: say[iso] || (iso === today && p.taken ? 'Bath taken' : 'No bath') }; });
   if(!p.next){
@@ -1084,6 +1085,7 @@ var bathMemo;
 function bathData(){
   if(!bathMine()) return null;
   var x = bathRead(), today = E.todayISO(), now = E.nowMinutes();
+  if(x.n && !x.since){ x.since = today; store(bathKey(), x); }
   var key = [today, now, me.hsElective, E.overlayVersion(), live, x.n, x.log.slice(0, 5)].join();
   if(bathMemo && bathMemo.key === key) return bathMemo.data;
   var p = x.n ? bathPlan(x, today, now, SKY.temperatures) : { head: 'How often do you want a bath?', rows: [], strip: [] };
