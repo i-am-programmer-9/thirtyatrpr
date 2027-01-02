@@ -258,6 +258,7 @@ service cloud.firestore {
     // build/splice.py reads the list from here for /app-access.
     function appTeam() {
       return [
+        '2025AIB1045', '2025CSB1196',   // seniors in the group: Parv Singla and Gurnoor Singh
         '2026AIB1003', '2026AIB1045', '2026AIB1048', '2026AIB1083', '2026AIB1099', '2026CEB1154', '2026CHB1105', '2026CSB1189',
         '2026CSB1252', '2026EEB1313', '2026EEB1341', '2026EEB1345', '2026EEB1352', '2026EPB1464', '2026ESB1487', '2026ESB1494',
         '2026ESB1501', '2026MCB1513', '2026MCB1521', '2026MCB1523', '2026MCB1555', '2026MEB1641'
@@ -293,7 +294,7 @@ service cloud.firestore {
         && request.resource.data.said is string && request.resource.data.said.size() <= 60
         && request.resource.data.t == request.time;
       allow create, update: if appAdmin()
-        && entry.matches('^2026[A-Z]{2}B[0-9]{4}$')
+        && entry.matches('^202[56][A-Z]{2}B[0-9]{4}$')
         && request.resource.data.keys().hasOnly(['state', 'said', 't'])
         && request.resource.data.state in ['yes', 'no'];
     }

@@ -89,6 +89,7 @@ Everyone whose idea, design, data or code is in THIRTY@RPR. Written by `build/sp
 - Said the videos should show the Android app, not the browser.
 - Found that “Show on the map” opened a blank map.
 - Helped find that “See your first day” opened the wrong day.
+- Found a wrong mentor in the ISMP list.
 
 ## Bhaswat Das
 

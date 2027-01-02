@@ -1801,7 +1801,7 @@ var SPOTS = [
   { id: 'backyard', icon: 'cup', c: '#3a7038', name: 'Cafe Backyard', sub: '', at: 'backyard', food: true, guess: '', exam: '', said: '' }
 ], hoursAt = 0, hoursOpen = '', hoursEdit = '', hoursTyped = {}, hoursErr = '', hoursBusy = false;
 // The team sets these times, and is the only one told what is still missing. The list comes from firestore.rules, which decides.
-var TEAM_LIST = ["2026AIB1003","2026AIB1045","2026AIB1048","2026AIB1083","2026AIB1099","2026CEB1154","2026CHB1105","2026CSB1189","2026CSB1252","2026EEB1313","2026EEB1341","2026EEB1345","2026EEB1352","2026EPB1464","2026ESB1487","2026ESB1494","2026ESB1501","2026MCB1513","2026MCB1521","2026MCB1523","2026MCB1555","2026MEB1641"];
+var TEAM_LIST = ["2025AIB1045","2025CSB1196","2026AIB1003","2026AIB1045","2026AIB1048","2026AIB1083","2026AIB1099","2026CEB1154","2026CHB1105","2026CSB1189","2026CSB1252","2026EEB1313","2026EEB1341","2026EEB1345","2026EEB1352","2026EPB1464","2026ESB1487","2026ESB1494","2026ESB1501","2026MCB1513","2026MCB1521","2026MCB1523","2026MCB1555","2026MEB1641"];
 function onTeam(){ return TEAM_LIST.indexOf(NATIVE.account()) >= 0; }
 // '7:30 AM to 9:30 AM, 9 PM to 1 AM girls' -> '0730-0930,2100-0100g', or null if a time can't be read.
 function hoursIn(text){

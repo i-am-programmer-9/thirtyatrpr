@@ -333,7 +333,7 @@ _data_people = [[n, b] for b, n in re.findall(r'<span class="contributor-row-bra
 home_out = open(BASE + '/build/home_template.html', 'r', encoding='utf-8').read()
 import share
 # Who is on the team, from the one list the database goes by.
-_team_ids = re.findall(r"'(2026[A-Z]{3}\d{4})'", re.search(r'function appTeam\(\) \{(.*?)\}', open(BASE + '/firestore.rules', encoding='utf-8').read(), re.S).group(1))
+_team_ids = re.findall(r"'(202[56][A-Z]{3}\d{4})'", re.search(r'function appTeam\(\) \{(.*?)\}', open(BASE + '/firestore.rules', encoding='utf-8').read(), re.S).group(1))
 _team_js = json.dumps(sorted(_team_ids), separators=(',', ':'))
 _read = lambda f: open(BASE + '/build/' + f, 'r', encoding='utf-8').read()
 _dash = _read('index_template_dashboard.html')
@@ -420,8 +420,9 @@ if LAUNCH:
     with open(PUB + '/index.html', 'w', encoding='utf-8') as f: f.write(_web.replace(_cs, _cs + "<script>if(" + ANDROID + " && !window.ThirtyApp && !/[?&]data=/.test(location.search)) location.replace('/download');</script>\n", 1))
 print('wrote', PUB + '/download-draft-1.html', 'size:', len(_dl))
 # /app-access — the creator approves who may download the app. The team list has one home, firestore.rules.
-if not _team_ids or set(_team_ids) - set(_students): raise SystemExit('splice.py: appTeam() in firestore.rules is empty or names someone who is not in the roster')
-_acc = _read('app_access_template.html').replace('/*__APP_TEAM__*/', json.dumps(_team_ids)).replace('/*__APP_PEOPLE__*/', json.dumps({e: [s['name'], s['branch']] for e, s in _students.items()}, ensure_ascii=False, separators=(',', ':')))
+_seniors = {'2025AIB1045': ['Parv Singla', 'AIDE'], '2025CSB1196': ['Gurnoor Singh', 'CSE']}   # in the team's group, not in the first-year list
+if not _team_ids or set(_team_ids) - set(_students) - set(_seniors): raise SystemExit('splice.py: appTeam() in firestore.rules is empty or names someone who is not in the roster')
+_acc = _read('app_access_template.html').replace('/*__APP_TEAM__*/', json.dumps(_team_ids)).replace('/*__APP_PEOPLE__*/', json.dumps(dict({e: [s['name'], s['branch']] for e, s in _students.items()}, **_seniors), ensure_ascii=False, separators=(',', ':')))
 with open(PUB + '/app-access.html', 'w', encoding='utf-8') as f: f.write(_acc)
 with open(PUB + '/analytics.html', 'w', encoding='utf-8') as f: f.write(_read('analytics_template.html'))   # /analytics, for the team: database.rules.json decides who reads it
 print('wrote', PUB + '/app-access.html', 'size:', len(_acc))

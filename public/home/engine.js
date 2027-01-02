@@ -1045,6 +1045,7 @@ function venueOccupancy(iso){
   var wd = instituteClassesOn(iso);
   if(wd){
     ((DATA.instituteTimetable && DATA.instituteTimetable[wd]) || []).forEach(function(b){
+      if(!b.venue) return;   // a lab the sheet gives no room
       var name = courseName(b.code);
       push(b.venue, { s: b.s, e: b.e, code: b.code, title: name || b.code, who: 'other batches', batch: 'other', source: 'institute' });
     });
@@ -1159,9 +1160,9 @@ function courseSessions(code, iso){
     var merged = {};
     ((DATA.instituteTimetable && DATA.instituteTimetable[wd]) || []).forEach(function(b){
       if(b.code.split('/').map(baseCode).indexOf(code) === -1) return;
-      var k = b.s + '|' + b.e;
-      var r = merged[k] || (merged[k] = { s: b.s, e: b.e, venues: [], title: c.title || code, subject: b.code, source: 'institute', batch: 'other', label: b.code.indexOf('/') !== -1 ? 'with ' + b.code : 'other batches' });
-      if(r.venues.indexOf(b.venue) === -1) r.venues.push(b.venue);
+      var k = b.s + '|' + b.e + '|' + (b.who || '');
+      var r = merged[k] || (merged[k] = { s: b.s, e: b.e, venues: [], title: (c.title || code) + (b.lab && !/\blab\b/i.test(c.title || '') ? ' Lab' : ''), subject: b.code, source: 'institute', batch: 'other', label: b.who || (b.code.indexOf('/') !== -1 ? 'with ' + b.code : 'other batches') });
+      if(b.venue && r.venues.indexOf(b.venue) === -1) r.venues.push(b.venue);
     });
     Object.keys(merged).forEach(function(k){ var r = merged[k]; r.venue = r.venues.join(', '); list.push(r); });
   }
@@ -1185,7 +1186,7 @@ function courseWeekPattern(code){
   });
   (DATA.electives || []).forEach(function(el){ if(el.code === code) el.sessions.forEach(function(ss){ var s = TIME_ORDER[ss.time]; if(s !== undefined) add(ss.day, s, ss.venue); }); });
   Object.keys(DATA.instituteTimetable || {}).forEach(function(wd){
-    DATA.instituteTimetable[wd].forEach(function(b){ if(b.code.split('/').map(baseCode).indexOf(code) !== -1) add(wd, b.s, b.venue); });
+    DATA.instituteTimetable[wd].forEach(function(b){ if(b.code.split('/').map(baseCode).indexOf(code) !== -1) add(wd, b.s, b.venue, b.lab ? 'lab, ' + b.who.split(',')[0] : ''); });
   });
   var order = { Monday: 1, Tuesday: 2, Wednesday: 3, Thursday: 4, Friday: 5, Saturday: 6, Sunday: 7 };
   return Object.keys(rows).map(function(k){ return rows[k]; }).sort(function(a, b){ return (order[a.wd] - order[b.wd]) || (a.s - b.s); });

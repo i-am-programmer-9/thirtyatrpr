@@ -38,6 +38,8 @@ exam_seating = json.load(open('build/exam_seating.json'))
 nso_nss = json.load(open('build/nso_nss_enrollment.json'))
 NSO_ENROLLED = set(nso_nss['nsoEnrolled'])
 NSS_ENROLLED = set(nso_nss['nssEnrolled'])
+# The ISMP list gives this student another mentor; a student of that mentor reported the mistake on 2 January 2027.
+if '2026MCB1540' in roster: roster['2026MCB1540'].update(mentor='Samrat Sanjiva', mentorEntry='2025MCB1515')
 for entry in roster:
     roster[entry]['nsoEnrolled'] = entry in NSO_ENROLLED
     roster[entry]['nssEnrolled'] = entry in NSS_ENROLLED
