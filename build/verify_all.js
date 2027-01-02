@@ -2301,6 +2301,16 @@ allPass &= (function(){
     console.log('PASS', name);
   } catch(e){ allPass = false; console.log('FAIL', name, '-', e.stack.slice(0, 500)); }
 })();
+(function(){ const name = 'Seniors on the team: asked for their character once, and nothing else';
+  try {
+    const src = fs.readFileSync(path.join(BASE, 'home.js'), 'utf8'), eq = (a, b, why) => assert(JSON.stringify(a) === JSON.stringify(b), why + ': ' + JSON.stringify(a)), cut = (a, b) => src.slice(src.indexOf(a), src.indexOf(b)), rules = fs.readFileSync(path.join(BASE, '..', 'firestore.rules'), 'utf8');
+    const make = (me, acc, kept, live_) => { const asked = []; new Function('D', 'TEAM_LIST', 'NATIVE', 'me', 'map3', 'openId', 'setup', 'GAME', 'skinKept', 'live_', 'hostel', 'PHONE', 'setTimeout', 'maybeStartTour', 'asked', 'foundSkin', cut('function known(e)', 'function begin(') + 'function begin(q){ asked.push(q); }\nvar askedSkin = true, asked1;\n' + cut('function firstAsk(){', '// The day card and the apps slide') + 'firstAsk();')({ roster: { '2026AIB1099': {} } }, ['2025AIB1045', '2026AIB1099'], { account: () => acc }, me && { entry: me }, {}, '', null, { on: () => false }, () => kept, live_, () => live_ && live_.h, { push(){}, on: true, skins: true }, () => {}, () => {}, asked, null); return asked.map(q => q.join()); };
+    eq(make(null, '2025AIB1045', null, null), ['skin'], 'a senior makes a character'); eq(make(null, '2025AIB1045', { k: '' }, null), [''], 'and is not asked again');
+    eq(make(null, '2025CSB1001', null, null), [], 'other batches are not asked'); eq(make(null, '', null, null), [], 'nor anyone signed out'); eq(make('2026AIB1099', '2026AIB1099', null, null), ['hostel,mess,skin'], 'the batch as before');
+    const list = JSON.parse(fs.readFileSync(path.join(__dirname, 'team.json'), 'utf8')).people; assert(list.find(p => p.name === 'Parv Singla').e === '2025AIB1045' && rules.includes("'2025AIB1045'"), 'his own character shows on Team');
+    console.log('PASS', name);
+  } catch(e){ allPass = false; console.log('FAIL', name, '-', e.stack.slice(0, 500)); }
+})();
 (function(){ const name = 'Bath: private page, meal breaks, warmest hour and rolling forecast';
   try {
     const rd = f => fs.readFileSync(path.join(BASE, f), 'utf8'), src = rd('home.js'), B = {}; B.window = B;
