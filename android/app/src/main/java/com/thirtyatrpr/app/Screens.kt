@@ -294,3 +294,48 @@ private fun colorOf(v: String) = when (v) { "a" -> HERE; "m" -> GONE; else -> OF
         val kinds = x.list("kinds"); Spacer(Modifier.height(5.dp)); if (kinds.size > 1) kinds.forEach { k -> Row(Modifier.fillMaxWidth()) { Plain(k.getString("name"), 13.sp, weight = 700, modifier = Modifier.width(78.dp)); Plain(k.getString("say"), 13.sp, look.soft, modifier = Modifier.weight(1f)) } } else Plain(listOfNotNull("$a attended", "$m missed", if (un > 0) "$un not marked" else null, if (ahead > 0) "$ahead to come" else null).joinToString(", "), 13.sp, look.soft)
     }
 }
+
+@Composable fun Bath(act: MainActivity, link: NestedScrollConnection, box: ColumnScope) = with(box) {
+    val d = act.panes["bath"]?.d; val look = LocalLook.current
+    SheetList(act, link) {
+        if (d == null) return@SheetList
+        val n = d.getInt("n"); val taken = d.optBoolean("taken")
+        item {
+            Pixel(d.getString("head"), 27.sp)
+            if (d.optString("note").isNotEmpty()) Plain(d.getString("note"), modifier = Modifier.padding(vertical = 8.dp))
+        }
+        item {
+            if (n > 0) BlockButton(if (taken) "Bath taken · Undo" else "I took a bath") { act.js(if (taken) "bath('undo')" else "bath('log')") }
+            if (d.list("rows").isNotEmpty()) { Heading("Coming days"); Plain(d.getString("later"), 13.sp, look.soft) }
+        }
+        d.list("rows").forEach { row -> item {
+            Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), Arrangement.spacedBy(8.dp)) {
+                Plain(row.getString("day"), modifier = Modifier.weight(1f)); Plain(row.getString("say"), weight = 700, modifier = Modifier.weight(1.6f))
+            }
+        } }
+        if (d.list("strip").isNotEmpty()) item { Heading(d.getString("hours")) }
+        d.list("strip").chunked(5).forEach { group ->
+            item { Row(Modifier.fillMaxWidth().padding(top = 5.dp), Arrangement.spacedBy(4.dp)) {
+                group.forEach { x ->
+                    val mark = x.getString("mark")
+                    val fill = when { mark == "Bath" -> Color(0xFFFFD21F); mark == "Class" -> Color(0xFF6547A4); mark == "Meal" -> Color(0xFF187264); else -> Color(0xFF285A88) }
+                    val ink = if (mark == "Bath") Deep else Color.White
+                    Column(Modifier.weight(1f).clip(rememberNotch(3.dp)).background(fill).padding(vertical = 7.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Plain(x.getString("time"), 12.sp, ink); Pixel(x.getString("temp"), 19.sp, ink); Plain(mark, 12.sp, ink, 700)
+                    }
+                }
+                repeat(5 - group.size) { Spacer(Modifier.weight(1f)) }
+            } }
+        }
+        item {
+            Heading(d.getString("frequency"))
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                BlockButton("−", fill = if (n <= 1) look.trayFrame else look.btn) { if (n > 1) act.js("bath('less')") }
+                Pixel(n.coerceAtLeast(1).toString(), 26.sp)
+                BlockButton("+", fill = if (n >= 14) look.trayFrame else look.btn) { if (n < 14) act.js("bath('more')") }
+            }
+            if (n == 0) BlockButton("Set every day", Modifier.padding(top = 10.dp)) { act.js("bath('start')") }
+        }
+        if (d.words("history").isNotEmpty()) item { Heading("Recent baths"); d.words("history").forEach { Plain(it) } }
+    }
+}

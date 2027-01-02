@@ -55,6 +55,8 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
@@ -109,13 +111,19 @@ import org.json.JSONObject
     }
 }
 
+/** Puts the cursor in a field once it is really on the screen: asked any sooner, a slow phone closed the app. */
+@Composable fun Modifier.takesFocus(focus: FocusRequester, after: Long, wanted: Boolean = true): Modifier {
+    var there by remember { mutableStateOf(false) }; val ask = remember { wanted }
+    LaunchedEffect(there) { if (there && ask) { delay(after); androidx.compose.runtime.withFrameNanos { }; runCatching { focus.requestFocus() } } }
+    return focusRequester(focus).onGloballyPositioned { if (!there && it.boundsInRoot().height > 0f) there = true }
+}
+
 /* ================= find ================= */
 @Composable fun Find(act: MainActivity, link: NestedScrollConnection, box: ColumnScope) = with(box) {
     val look = LocalLook.current; var found by remember { mutableStateOf<List<JSONObject>?>(null) }; val focus = remember { FocusRequester() }; val keys = androidx.compose.ui.platform.LocalFocusManager.current; val list = rememberLazyListState()
     fun open(x: JSONObject) { keys.clearFocus(); if (x.has("place")) act.js("show('${x.getString("place")}')") else act.js("open(${JSONObject.quote(x.getString("go"))})") }
     LaunchedEffect(act.asked) { if (act.asked.isNotEmpty()) delay(120); act.js("seek(${JSONObject.quote(act.asked)})") { s -> found = runCatching { val a = org.json.JSONArray(s); (0 until a.length()).map { a.getJSONObject(it) } }.getOrNull() }; list.scrollToItem(0) }
-    LaunchedEffect(Unit) { if (act.asked.isEmpty()) { delay(420); runCatching { focus.requestFocus() } } }
-    Box(Modifier.padding(14.dp, 14.dp, 14.dp, 0.dp)) { Field(act.asked, "A friend, MA101, SRC-107, library", Modifier.focusRequester(focus).onFocusChanged { if (it.isFocused) act.high++ }, one = true, plain = true, onDone = { if (act.asked.isNotBlank()) found?.firstOrNull()?.let(::open) else keys.clearFocus() }) { act.asked = it } }
+    Box(Modifier.padding(14.dp, 14.dp, 14.dp, 0.dp)) { Field(act.asked, "A friend, MA101, SRC-107, library", Modifier.takesFocus(focus, 420, act.asked.isEmpty()).onFocusChanged { if (it.isFocused) act.high++ }, one = true, plain = true, onDone = { if (act.asked.isNotBlank()) found?.firstOrNull()?.let(::open) else keys.clearFocus() }) { act.asked = it } }
     SheetList(act, link, list) {
         val l = found ?: return@SheetList
         if (l.isEmpty()) item { Plain("Nothing here by that name.", color = look.soft) }

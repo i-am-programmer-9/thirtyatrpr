@@ -5,7 +5,7 @@ var PHONE = (function(){
   root.classList.add('in-app');
   var gap = { t: 90, b: 420 }, last = '', wait = 0, probe = document.createElement('i'), hexes = {}, CAN = (A.screens ? A.screens() : 'timetable').split(',');   // an older app draws fewer screens itself
     function can(id){ return CAN.indexOf(id) >= 0; }
-  function own(id){ return can(id) && (!!me || !BY_ID[id].me || (id === 'timetable' && !!seeing)); }
+  function own(id){ return can(id) && (id !== 'bath' || bathMine()) && (!!me || !BY_ID[id].me || (id === 'timetable' && !!seeing)); }
   function hex(c){
     var k = root.getAttribute('data-look') + c; if(hexes[k]) return hexes[k];
     if(!probe.parentNode){ probe.hidden = true; document.body.appendChild(probe); } probe.style.color = ''; probe.style.color = c;
@@ -168,6 +168,7 @@ var PHONE = (function(){
   PANES.team = function(){ var p = crew(), f = function(x){ return { e: x.e, name: x.name, shirt: x.shirt, cap: x.cap }; };
     return { at: openArg, people: p.map(function(x){ return Object.assign(f(x), { first: x.first, face: x.e ? face(x.e) : '', did: x.did, links: x.links, tag: x.tag, capInk: x.capInk }); }), data: dataCrew().map(function(x){ return Object.assign(f(x), { branch: x.branch, face: x.e ? face(x.e) : '' }); }), fig: FIG, mate: mate, has: !!D.draft, can: !!A.google && !TT, say: teamSay,
       draft: D.draft ? { lead: D.draft.lead, team: D.draft.team, title: D.draft.title, mine: clashesOf(me).map(function(c){ return c.text; }).concat(me && D.draft.noLab.indexOf(me.entry) >= 0 ? ['No CY101 lab lists your entry number'] : []), all: D.draft.clashes.map(function(c){ return { text: c.text, who: c.who.join(', ') }; }), ours: D.draft.rooms.filter(function(r){ return r.ours; }).map(function(r){ return r.text; }), rest: D.draft.rooms.filter(function(r){ return !r.ours; }).map(function(r){ return r.text; }), noLab: D.draft.noLab.map(function(e){ return D.roster[e] ? nameOf(D.roster[e]) : e; }).join(', '), notes: D.draft.notes } : null }; };
+  PANES.bath = bathData;
   PANES.hours = function(){ lookForHours(true); return { team: onTeam(), t: E.nowMinutes(), busy: hoursBusy, say: hoursErr, all: openSpots(false) }; };
   PANES.resources = function(){
     var r = NATIVE.res, n = {}, codes = courseList().map(function(c){ return c.code; }), c_ = function(c){ return c ? hex(E.subjectColor(c)) : '#c9d0e4'; }; if(!r.list) return { text: r.fail ? 'Couldn\'t load the links. Check your connection and open this again.' : 'Loading the shared links\u2026', at: openArg };
@@ -188,11 +189,15 @@ var PHONE = (function(){
   var checked = false; setTimeout(function(){ checked = true; push(); }, 10000);   // opened unseen, it first asks whether the timetable itself has a newer version
   var told = "", placed = false, sent = 0;   // placed: the app has said which part of the screen is free, so the camera can start in its place
   function plan(){
-    if(!A.plan) return; var from = E.todayISO(), k = [from, me ? me.entry : '', me && me.hsElective, E.overlayVersion(), live, me && JSON.stringify(marks()).length].join(); if(k === told || PHONE.planning && !checked) return;
+    if(!A.plan) return;
+    var personal = bathData(), bath = personal && personal.alarm || undefined;
+    // The background WebView closes after its first plan.
+    if(PHONE.planning && personal && personal.n && (SKY.pending() || !personal.rows.length)) return;
+    var from = E.todayISO(), k = [from, me ? me.entry : '', me && me.hsElective, E.overlayVersion(), live, me && JSON.stringify(marks()).length, JSON.stringify(bath), personal && personal.taken].join(); if(k === told || PHONE.planning && !checked) return;
     if(me && TT && live !== 'ok' && live !== 'saved') return; told = k; var all = [], days = [], marked = me ? marks() : {};
     if(me && TT) for(var i = 0; i < 14; i++){ var iso = E.addDaysISO(from, i), at = Date.parse(iso + 'T00:00:00+05:30'); days.push({ d: iso, n: String(E.dayContext(iso).note || '').replace(/ \u2014 no class.*$/, ''), t: iso >= D.calendar.classesStart && iso <= D.calendar.classesEnd }); timed(iso).forEach(function(c){ var r = row(c, 0, false), o = { s: at + r.s * 6e4, e: at + r.e * 6e4, title: r.title, where: r.where, i: String(c.subject || c.title), c: r.c, v: viewOf(c.venue) || '', x: /^(exam|quiz|lab exam|viva)$/i.test(c.category || ''), was: r.moved }, p = placeOf(c.venue); if(p) o.m = p; if(marked[sessionKey(iso, c)]) o.y = 1; if(WHERE[p] && counts(c) && iso >= D.calendar.classesStart && iso <= D.calendar.classesEnd){ o.k = sessionKey(iso, c); o.p = p; } all.push(o); }); }
     // ch: the channels this phone listens to for what is sent at once (Post.kt, build/push.gs)
-    A.plan(JSON.stringify({ ch: me ? ['all', 'g-' + me.academicGroup, 'b-' + me.branch, 'c-' + me.branch + '-' + me.academicGroup].filter(function(t){ return !/undefined|null|-$/.test(t); }).map(function(t){ return { t: t }; }) : [], at: live === 'saved' ? savedAt : Date.now(), known: !!TT, me: me ? me.entry : '', el: me && me.hsElective || '', days: days, all: all, where: WHERE }));
+    A.plan(JSON.stringify({ bath: bath, ch: me ? ['all', 'g-' + me.academicGroup, 'b-' + me.branch, 'c-' + me.branch + '-' + me.academicGroup].filter(function(t){ return !/undefined|null|-$/.test(t); }).map(function(t){ return { t: t }; }) : [], at: live === 'saved' ? savedAt : Date.now(), known: !!TT, me: me ? me.entry : '', el: me && me.hsElective || '', days: days, all: all, where: WHERE }));
   }
   // Classes the phone settled by itself. A mark you made is never changed, and one you change stays changed: each is taken once.
   function take(){
@@ -232,6 +237,7 @@ var PHONE = (function(){
     credit: function(q, have){ return q.trim() ? S.searchRoster(q).filter(function(s){ return have.indexOf(s.entry) < 0 && s.entry !== NATIVE.res.user; }).slice(0, 6).map(function(s){ return { e: s.entry, name: nameOf(s) }; }) : []; },
     share: function(c){ draft.course = c; resErr = ''; location.hash = 'resources/share'; },   // the form, with this course picked
     shareLink: function(o){ draft = o; resErr = ''; shareLink(); push(); },
+    bath: bathChange,
     setHours: function(id, text, note, exam){ hoursErr = ''; saveHours(id, text, note, exam); },
     unlink: function(id){ did(NATIVE.remove(id)); },
     unsquad: function(){ var g = squad(); if(!g) return; saveSquads(S.loadGroups().filter(function(x){ return x.id !== g.id; })); sq.id = null; sq.edit = false; renderAll(); },

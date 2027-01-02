@@ -537,6 +537,126 @@ function meetOf(it){ return safeLink(it.link || (/^https?:/i.test(it.venue || ''
 function linkOf(it, cls){ var l = meetOf(it); return l ? '<a' + (cls ? ' class="' + cls + '"' : '') + ' href="' + esc(l) + '" target="_blank" rel="noopener">' + esc(it.linkLabel || (it.link ? 'Open material' : 'Join online')) + '</a>' : ''; }
 var NO_HALL = 'The seating sheet doesn\'t name your hall yet. Ask the Academic Section or your branch rep.';
 function whereTill(it){ return (it.venue ? ven(it.venue) + ', ' : '') + 'until ' + T(it.eMin); }
+// One local log. A prediction advances only the date in this calculation.
+function bathMine(){ return !!me && NATIVE.account() === me.entry; }
+function bathKey(){ return 'thirtyatrpr_bath_' + me.entry; }
+function bathRead(){ return load(bathKey(), { n: 0, log: [] }); }
+function bathChange(action){
+  if(!bathMine()) return;
+  var x = bathRead(), today = E.todayISO();
+  if(action === 'log' && x.n && x.log[0] !== today) x.log.unshift(today);
+  else if(action === 'undo' && x.log[0] === today) x.log.shift();
+  else if(action === 'more' || action === 'less' || action === 'start') x.n = Math.max(1, Math.min(14, (x.n || 1) + (action === 'more' ? 1 : action === 'less' ? -1 : 0)));
+  else return;
+  store(bathKey(), x);
+  // A timetable refresh can hold up the full Android plan. Stop today's reminder immediately.
+  if(action === 'log' && window.ThirtyApp && window.ThirtyApp.bathDone) window.ThirtyApp.bathDone();
+  nowText(); if(openId === 'bath') renderApp(); PHONE.push();
+}
+// Half an hour after its start a bath is still on, so the page agrees with the reminder that has just rung (now - 30 below).
+// Keep the longest uninterrupted part of service. Earlier wins equal lengths.
+function bathMeal(m, busy, s){
+  var a = m.s, best = null;
+  function gap(b){ if(b - a >= 60 && (!best || b - a > best.e - best.s)) best = { s: a, e: b, label: m.label }; }
+  busy.concat([{ s: s, e: s + 60 }]).sort(function(x, y){ return x.s - y.s; }).forEach(function(x){
+    gap(Math.min(x.s, m.e)); a = Math.max(a, x.e);
+  });
+  gap(m.e); return best;
+}
+function bathSlot(busy, meals, temp, from){
+  var best = null;
+  for(var s = Math.max(420, Math.ceil(from / 15) * 15); s <= 1200; s += 15){
+    if(E.overlaps(busy, s, s + 60)) continue;
+    var eat = [];
+    if(!meals.every(function(m){
+      if(s >= m.e || s + 60 <= m.s) return true;
+      var gap = bathMeal(m, busy, s); if(gap) eat.push(gap); return !!gap;
+    })) continue;
+    // Integrate the two straight segments on either side of the hour.
+    var h = Math.floor(s / 60), f = s / 60 - h, mid = temp[h + 1];
+    var mean = mid + ((temp[h] - mid) * (1 - f) * (1 - f) + (f ? (temp[h + 2] - mid) * f * f : 0)) / 2;
+    if(!best || mean > best.mean + 1e-9) best = { s: s, mean: mean, eat: eat };
+  }
+  return best;
+}
+// The gap is a rough one: a bath may come a little before or after its due day when that day is warmer.
+// Every day away from it costs half a degree, so a hair's difference moves nothing. The span is counted from the last bath, so a missed one never keeps sliding.
+function bathPlan(x, today, now, forecast){
+  var due = x.log.length ? E.addDaysISO(x.log[0], x.n) : today, slack = x.n < 2 ? 0 : Math.max(1, Math.round(x.n / 4)), first = !x.log.length;
+  var p = { rows: [], strip: [], note: '', taken: x.log[0] === today }, days = [], slots = {}, say = {};
+  for(var d = today; forecast(d); d = E.addDaysISO(d, 1)) days.push(d);
+  function slot(iso){
+    if(!(iso in slots)){
+      var busy = E.busyIntervals(me, iso), meals = E.mealWindows(iso);
+      slots[iso] = { busy: busy, meals: meals, best: bathSlot(busy, meals, forecast(iso), iso === today ? now - 30 : 0) };
+    }
+    return slots[iso].best;
+  }
+  function off(a, b){ return Math.round(Math.abs(Date.parse(a) - Date.parse(b)) / 864e5); }
+  var end = days[days.length - 1];
+  while(end && due <= end){
+    var from = first ? today : E.addDaysISO(due, -slack), to = first ? today : E.addDaysISO(due, slack), pick = null, top = -99; first = false;
+    if(from <= x.log[0]) from = E.addDaysISO(x.log[0], 1);
+    if(from < today) from = today;
+    if(to < from) to = from;
+    days.forEach(function(iso){
+      if(iso < from || iso > to && pick || p.wait) return;
+      if(needsLive(iso)){ if(!pick) p.wait = true; return; }
+      var b = slot(iso); if(!b){ if(iso >= due) say[iso] = 'No free hour'; return; }
+      var worth = b.mean - off(iso, due) / 2;
+      if(worth > top + 1e-9){ top = worth; pick = iso; }
+    });
+    if(!pick){ due = E.addDaysISO(end, 1); break; }
+    for(var k in say) if(k > pick) delete say[k];
+    var best = slots[pick].best, s = best.s, deg = Math.round(best.mean) + '°', title = 'Bath at ' + T(s);
+    say[pick] = title + ' · ' + deg;
+    if(!p.next){
+      p.next = pick; p.head = longDay(pick) + ' · ' + say[pick]; p.title = title; p.sub = deg + ', the warmest free hour';
+      var t = Date.parse(pick + 'T00:00:00+05:30') + s * 60000, was = slots[due] && slots[due].best, more = was ? Math.round(best.mean - was.mean) : 0;
+      p.alarm = { t: t, until: t + 3600000, h: 'Bath time', b: "It's " + p.sub + ' today' };
+      if(pick !== due && more > 0) p.note = more + '° warmer than ' + shortDay(due) + '.';
+      else if(pick > today && say[today] === 'No free hour') p.note = 'No free hour left today.';
+      best.eat.forEach(function(g){ p.note += (p.note ? ' ' : '') + g.label[0].toUpperCase() + g.label.slice(1) + ': ' + T(g.s) + ' to ' + T(g.e) + '.'; });
+      for(var i = 7, temp = forecast(pick), day = slots[pick]; i < 21; i++){
+        var a = i * 60, mark = s < a + 60 && s + 60 > a ? 'Bath' : E.overlaps(day.busy, a, a + 60) ? 'Class' : E.overlaps(day.meals, a, a + 60) ? 'Meal' : '';
+        p.strip.push({ time: T(a).replace(':00', ''), temp: Math.round(temp[i]) + '°', mark: mark });
+      }
+    }
+    due = E.addDaysISO(pick, x.n);
+  }
+  p.rows = days.filter(function(iso){ return !p.wait || iso < due || say[iso]; }).map(function(iso){ return { day: shortDay(iso), say: say[iso] || (iso === today && p.taken ? 'Bath taken' : 'No bath') }; });
+  if(!p.next){
+    if(!p.rows.length && due === today && now > 1230){
+      p.note = 'No free hour left today.'; due = E.addDaysISO(today, 1);
+    }
+    p.head = 'Due ' + longDay(due);
+    p.note += (p.note ? ' ' : '') + (p.wait ? 'Waiting for timetable changes.' : 'No forecast for that day yet.');
+  }
+  return p;
+}
+// The map can repaint many times a second while the time slider moves.
+var bathMemo;
+function bathData(){
+  if(!bathMine()) return null;
+  var x = bathRead(), today = E.todayISO(), now = E.nowMinutes();
+  var key = [today, now, me.hsElective, E.overlayVersion(), live, x.n, x.log.slice(0, 5)].join();
+  if(bathMemo && bathMemo.key === key) return bathMemo.data;
+  var p = x.n ? bathPlan(x, today, now, SKY.temperatures) : { head: 'How often do you want a bath?', rows: [], strip: [] };
+  p.n = x.n; p.history = x.log.slice(0, 5).map(longDay); p.frequency = x.n > 1 ? 'One bath about every ' + x.n + ' days' : 'One bath every day';
+  p.hours = p.next ? shortDay(p.next) + ', hour by hour' : ''; p.later = (x.n > 1 ? 'A bath can move a little to land on a warmer day. ' : '') + 'Later days can change with the forecast and your timetable.';
+  bathMemo = { key: key, data: p }; return p;
+}
+function bathBody(){
+  var p = bathData(); if(!p) return '';
+  function button(k, label, disabled){ return '<button class="btn" data-bath="' + k + '"' + (disabled ? ' disabled' : '') + '>' + label + '</button>'; }
+  var h = '<h2>' + p.head + '</h2>' + (p.note ? '<p>' + p.note + '</p>' : '');
+  if(p.n) h += '<p>' + (p.taken ? 'Bath taken ' + button('undo', 'Undo') : button('log', 'I took a bath')) + '</p>';
+  if(p.rows.length) h += '<h3>Coming days</h3><p>' + p.later + '</p>' + p.rows.map(function(r){ return '<div class="bath-day"><span>' + r.day + '</span><b>' + r.say + '</b></div>'; }).join('');
+  if(p.strip.length) h += '<h3>' + shortDay(p.next) + ', hour by hour</h3><div class="bath-hours">' + p.strip.map(function(x){ return '<span data-mark="' + x.mark + '">' + x.time + '<b>' + x.temp + '</b>' + (x.mark || '&nbsp;') + '</span>'; }).join('') + '</div>';
+  h += '<h3>' + p.frequency + '</h3><div class="bath-step">' + button('less', '−', p.n <= 1) + '<b>' + (p.n || 1) + '</b>' + button('more', '+', p.n >= 14) + (p.n ? '' : button('start', 'Set every day')) + '</div>';
+  return h + (p.history.length ? '<h3>Recent baths</h3>' + p.history.join('<br>') : '');
+}
+// End bath
 function nowText(){
   var t = nowT(), items = timed(view.iso), box = $('nowText'), ctx = E.dayContext(view.iso), h;
   var on = items.filter(function(i){ return t >= i.sMin && t < i.eMin; })[0], next = items.filter(function(i){ return i.sMin > t; })[0];
@@ -694,6 +814,7 @@ var APPS = [
   { id: 'resources', c: '#46558f', name: 'Resources', words: 'resources material notes drive link pdf slides books share upload', body: resBody },
   { id: 'br', c: '#46558f', name: 'BR Tools', off: true, rep: true, words: 'br branch rep representative cancel move change class' },
   { id: 'news', c: '#ffc21a', name: 'Announcements', off: true, words: 'announcement announce news notice notify everyone group', body: newsBody },
+  { id: 'bath', c: '#197bb7', name: 'Bath', off: true, gone: function(){ return !bathMine(); }, words: 'bath shower nahana winter', body: bathBody },
   { id: 'hours', c: '#35b44a', name: 'Gates and gym', off: true, wide: true, gone: function(){ return !openSpots(false).length; }, words: 'open now timings time gate gates side back gym close closed', body: hoursBody },
   { id: 'team', c: '#c43fa8', name: 'Team', words: 'team credits people contributors who made about',
     body: teamBody },
@@ -1656,7 +1777,7 @@ function showBox(a, el){
 }
 function halls(){ if($('halls')) setHtml($('halls'), openId === 'rooms' ? hallsHtml() : ''); }
 function heading(a){ $('app').style.setProperty('--c', a.c); $('appIcon').innerHTML = ICONS(a.id === 'person' ? 'squads' : a.id); $('appTitle').textContent = a.name; document.title = a.name + ' — THIRTY@RPR'; $('app').classList.toggle('roomy', !!a.tab || a.id === 'br'); $('app').classList.toggle('squads', a.id === 'squads'); }
-function renderAll(){ repBtn(); hello(); newsBar(); drawDay(); renderTiles(); if(openId) renderApp(); dressStage(); PHONE.push(); }
+function renderAll(){ if(openId === 'bath' && !bathMine()) return route(); repBtn(); hello(); newsBar(); drawDay(); renderTiles(); if(openId) renderApp(); dressStage(); PHONE.push(); }
 // Opening an app turns the campus to the place it is about.
 function openPlace(){
   var b = busySpot(), x;
@@ -1712,6 +1833,7 @@ function init(){
     var b = e.target.closest('button'); if(!b) return;
     var act = b.getAttribute('data-act'), m, k, f = document.activeElement;
     if(f && f !== b && f.matches('input, textarea, select') && $('appBody').contains(f)) f.blur();   // Safari keeps the field focused after a button is pressed
+    if(b.dataset.bath) return bathChange(b.dataset.bath);
     if(appClick(b, act)) return;
     if(b.hasAttribute('data-day')) go(+b.getAttribute('data-day'));
     else if(b.dataset.look){ store(LOOK, b.dataset.look); dress(); b.parentNode.querySelectorAll('button').forEach(function(x){ x.setAttribute('aria-pressed', x === b); }); }
@@ -1764,12 +1886,12 @@ function init(){
   DECK.watch($('appBody')); document.addEventListener('thirty:views', fillViews);
   $('mark').addEventListener('click', function(e){ if(!location.hash){ e.preventDefault(); GAME.start(); } });   // in an app it still leads home
   $('finder').addEventListener('click', function(){ var m = map3.me; mine = false; lookAt(ownSpot(), 700, m.on ? { x: m.x, z: m.z, follow: map3.running(), d: innerWidth < innerHeight ? 150 : 120 } : null); });
-  var sky_ = function(){ moveTime(); if(me) hello(); PHONE.push(); }; SKY.load(sky_); var beat = function(){ setTimeout(beat, 60050 - Date.now() % 60000); if(document.hidden) return; SKY.load(sky_); if(me) hello(); if(isLive()){ moveTime(); renderTiles(); } }; setTimeout(beat, 60050 - Date.now() % 60000);   // on the minute, so the clock agrees with the phone's
+  var sky_ = function(){ bathMemo = null; moveTime(); if(openId === 'bath') renderApp(); if(me) hello(); PHONE.push(); }; SKY.load(sky_); var beat = function(){ setTimeout(beat, 60050 - Date.now() % 60000); if(document.hidden) return; SKY.load(sky_); if(openId === 'bath') renderApp(); if(me) hello(); if(isLive()){ moveTime(); renderTiles(); } }; setTimeout(beat, 60050 - Date.now() % 60000);   // on the minute, so the clock agrees with the phone's
   $('appBody').addEventListener('change', function(e){ appChange(e.target); });
   $('sizeBtn').addEventListener('click', function(){ var on = $('app').classList.toggle('wide'); store('thirtyatrpr_home_wide', on); sizeName(); });
   $('app').classList.toggle('wide', load('thirtyatrpr_home_wide', false)); sizeName();
   $('gear').innerHTML = ICONS('settings'); swipes(); if(D.debug) document.querySelector('.draft').textContent = 'Sem 1 data'; if(D.draft) document.querySelector('.draft').textContent = D.draft.badge; (TT && !D.draft ? Promise.resolve(false) : NATIVE.team()).then(function(x){ if(x) location.reload(); else PHONE.checked(); }, function(){ PHONE.checked(); });
-  started = true; document.body.classList.add('ready'); newsBar(); setTimeout(lookForNews, 3000); setTimeout(lookForHours, 3500); setTimeout(syncSquads, 2000); setTimeout(syncMarks, 2500); setTimeout(countMe, 6000); window.addEventListener('online', function(){ syncSquads(); syncMarks(); }); document.addEventListener('visibilitychange', function(){ if(document.hidden) return void (me && !markTimes(me.entry).up && syncMarks()); if(!document.hidden){ countMe(); lookForNews(); syncSquads(); syncMarks(); } });
+  started = true; document.body.classList.add('ready'); newsBar(); setTimeout(lookForNews, 3000); setTimeout(lookForHours, 3500); setTimeout(syncSquads, 2000); setTimeout(syncMarks, 2500); setTimeout(countMe, 6000); window.addEventListener('online', function(){ syncSquads(); syncMarks(); }); document.addEventListener('visibilitychange', function(){ if(document.hidden) return void (me && !markTimes(me.entry).up && syncMarks()); if(!document.hidden){ if(bathMine()){ nowText(); if(openId === 'bath') renderApp(); PHONE.push(); } countMe(); lookForNews(); syncSquads(); syncMarks(); } });
   myElective(); myHome(); mySquads(); if(me){ daysOf(me); }
   setInterval(function(){ if(!document.hidden && openId === 'rooms') halls(); }, 60000);
   route(true); if(!PHONE.on && !NATIVE.account()) gate(); startMap(); keepOffline();

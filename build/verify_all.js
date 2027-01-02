@@ -2289,6 +2289,86 @@ allPass &= (function(){
   } catch (e) { allPass = false; console.log('FAIL', name, '-', e.message.slice(0, 400)); }
 })();
 
+(function(){ const name = 'Bath: private page, meal breaks, warmest hour and rolling forecast';
+  try {
+    const rd = f => fs.readFileSync(path.join(BASE, f), 'utf8'), src = rd('home.js'), B = {}; B.window = B;
+    vm.runInNewContext(dataJs + '\n' + rd('engine.js') + '\nwindow.E = ENGINE;', B);
+    const E = Object.create(B.E), id = '2026AIB1099', today = '2026-10-05', day = i => E.addDaysISO(today, i), flat = Array(24).fill(14);
+    const ctx = { E, window: {}, live: 'ok', me: E.DATA.roster[id], T: E.toHHMM, NATIVE: { account: () => id }, needsLive: () => false, longDay: String, shortDay: String, view: { iso: today }, ICONS: () => '', nowText(){}, openId: '', PHONE: { push(){} } };
+    let saved; ctx.load = (key, fallback) => saved || fallback; ctx.store = (key, x) => { assert(key.endsWith(id), 'per entry'); saved = x; };
+    E.todayISO = () => today; E.nowMinutes = () => 410;
+    ctx.SKY = { temperatures: iso => iso < day(7) ? flat : null };
+    vm.runInNewContext(src.slice(src.indexOf('function bathMine'), src.indexOf('// End bath')) + '\nvar app = ' + src.match(/\{ id: 'bath', .*?body: bathBody \}/)[0], ctx);
+    assert(!src.includes('bathRow'), 'only Find opens it');
+    assert(ctx.app.off && !ctx.app.gone() && !ctx.bathData().rows.length, 'opt in first');
+    ctx.bathChange('more'); ctx.bathChange('more');
+    for (const [entry, account] of [[id, ''], [id, 'other'], ['',id]]) {
+      ctx.me = entry ? { entry } : null; ctx.NATIVE.account = () => account;
+      assert(ctx.app.gone() && !ctx.bathData() && !ctx.bathBody(), 'private even in preview');
+    }
+    ctx.me = E.DATA.roster[id]; ctx.NATIVE.account = () => id;
+    assert(!/2026AIB1099/.test(src.slice(src.indexOf('function bathMine'), src.indexOf('// End bath'))) && !/x\.id !== 'bath'/.test(src), 'for everyone, and listed in Find like the rest');
+    const slot = ctx.bathSlot, peak = flat.slice(); peak[15] = 22;
+    const win = slot([], [], peak, 420);
+    assert(win.s === 870 && win.mean === 20 && slot([], [], flat, 421).s === 435, 'integrated mean, earliest tie and elapsed starts');
+    assert(!slot([], [], flat, 1201) && !slot([{s:420,e:1260}], [], flat, 0), 'no free hour');
+    for (const m of [{s:735,e:870,label:'lunch'}, {s:1140,e:1275,label:'dinner'}, {s:420,e:555,label:'breakfast'}]) {
+      const fits = s => slot([{s:420,e:s},{s:s+60,e:1260}], [m], flat, s);
+      const gap = ctx.bathMeal(m, [], m.s + 15);
+      assert(gap && gap.e - gap.s === 60 && !ctx.bathMeal(m, [], m.s + 30), m.label + ' needs a full hour');
+      assert(!fits(m.s + 30) && !ctx.bathMeal(m, [{s:m.s+45,e:m.e-45}], m.s), 'class squeezes ' + m.label);
+      assert(slot([], [m], flat, m.s + 15).s === m.s + 15, 'can overlap ' + m.label);
+    }
+    let lessons = 0;
+    for (let i = 0; i < 7; i++){
+      const busy = E.busyIntervals(ctx.me, day(i)), meals = E.mealWindows(day(i)), x = slot(busy, meals, peak, 0); lessons += busy.length;
+      assert(x && !E.overlaps(busy,x.s,x.s+60), 'clear of classes on ' + day(i));
+      for (const m of meals) if(E.overlaps([m], x.s, x.s+60)){
+        const g = x.eat.find(g => g.label === m.label);
+        assert(g && g.s >= m.s && g.e <= m.e && g.e-g.s >= 60 && !E.overlaps(busy.concat({s:x.s,e:x.s+60}),g.s,g.e), 'meal break on ' + day(i));
+      }
+    }
+    assert(lessons, 'term week');
+    const lunch = {s:735,e:870,label:'lunch'}, squeezed = [{s:780,e:825}];
+    const hot = flat.slice(); hot[13] = 28;
+    const constrained = slot(squeezed, [lunch], hot, 720);
+    assert(!E.overlaps([lunch], constrained.s, constrained.s+60), 'classes alone leave too little lunch');
+    assert(ctx.bathPlan({n:1,log:[]}, today, 1231, () => null).note.includes('No free hour'), 'too late even without weather');
+    const at = (m) => ctx.bathPlan({n:1,log:[]}, today, m, iso => iso < day(7) ? peak : null).alarm.t, first = at(420); assert(at((first - Date.parse(today + 'T00:00:00+05:30')) / 6e4 + 25) === first, 'still on just after the reminder'); assert(at((first - Date.parse(today + 'T00:00:00+05:30')) / 6e4 + 31) !== first, 'moves on later');
+    const pattern = () => ctx.bathData().rows.map(r => r.say.startsWith('Bath at') ? 'B' : r.say[0] === 'B' ? 'T' : r.say === 'No bath' ? '-' : 'X').join('');
+    E.busyIntervals = () => [];
+    assert(pattern() === 'B--B--B', 'every third day');
+    saved.log = [day(-8)]; assert(ctx.bathData().next === today, 'overdue');
+    saved.log = [day(-1)]; assert(pattern() === '--B--B-', 'last bath');
+    ctx.bathChange('log'); assert(pattern() === 'T--B--B' && ctx.bathData().alarm.t === Date.parse(day(3)+'T00:00:00+05:30') + ctx.bathSlot([],E.mealWindows(day(3)),flat,0).s*60000, 'log shifts the alarm');
+    ctx.bathChange('undo'); assert(pattern() === '--B--B-', 'undo');
+    const warm = o => iso => iso < day(7) ? flat.map(v => v + (o[iso] || 0)) : null, plan = (n, last, o) => ctx.bathPlan({n, log: last === null ? [] : [day(last)]}, today, 410, warm(o));
+    assert(plan(3, -1, {[day(3)]: 4}).next === day(3) && /^4° warmer than/.test(plan(3, -1, {[day(3)]: 4}).note), 'a warmer day after the due one');
+    assert(plan(3, -1, {[day(1)]: 4}).next === day(1) && plan(3, -1, {[day(1)]: .4}).next === day(2), 'or before it, never for a hair');
+    assert(plan(3, -1, {[day(5)]: 9}).next === day(2) && plan(1, -1, {[day(1)]: 9}).next === today, 'never far from it, and daily stays daily');
+    assert(plan(3, -9, {[day(1)]: 9}).next === today && plan(3, -4, {[day(1)]: 9}).next === today, 'a long overdue bath waits no more');
+    saved.log = []; E.busyIntervals = (_, iso) => iso === today ? [{s:420,e:1260}] : [];
+    assert(pattern() === 'XB--B--' && ctx.bathData().next === day(1), 'blocked day shifts later baths');
+    saved.n = 14; saved.log = [today]; assert(!ctx.bathData().alarm && ctx.bathData().head.includes(day(14)), 'beyond forecast');
+    ctx.bathMemo = null; ctx.SKY.temperatures = () => null; assert(!pattern() && /No forecast/.test(ctx.bathData().note), 'no forecast');
+    // Exercise the actual bridge, including its change key and the background WebView.
+    const ph = rd('phone.js'), sent = [];
+    Object.assign(ctx, { A: { plan: s => sent.push(JSON.parse(s)) }, TT: false, WHERE: {}, live: 'ok', marks: () => ({}), checked: true, told: '', PHONE: { planning: true, push(){} } });
+    vm.runInNewContext(ph.slice(ph.indexOf('  function plan(){'), ph.indexOf('  // Classes the phone settled')), ctx);
+    saved.log = []; saved.n = 3; ctx.SKY.pending = () => false; ctx.plan(); assert(!sent.length, 'missing background forecast keeps previous plan');
+    ctx.bathMemo = null; ctx.SKY.temperatures = iso => iso < day(7) ? flat : null; ctx.SKY.pending = () => true; ctx.plan(); assert(!sent.length, 'weather refresh still pending');
+    ctx.SKY.pending = () => false; ctx.plan(); ctx.plan();
+    assert(sent.length === 1 && sent[0].bath.t === ctx.bathData().alarm.t, 'future bath sent once');
+    ctx.bathChange('log'); ctx.plan(); assert(sent.length === 2 && sent[1].bath.t > sent[0].bath.t, 'logging replaces the plan');
+    ctx.NATIVE.account = () => ''; ctx.plan(); assert(!('bath' in sent[2]), 'signed out plan omits bath');
+    const hourly = { time: flat.map((_, i) => today + 'T' + String(i).padStart(2,'0') + ':00'), temperature_2m: flat };
+    const sky = { localStorage: { getItem: () => JSON.stringify({ got: 1, hourly }) }, fetch: () => new Promise(()=>{}) };
+    vm.runInNewContext(rd('sky.js'), sky); sky.SKY.load(()=>{});
+    assert(sky.SKY.temperatures(today).length === 24 && !sky.SKY.temperatures(day(1)), 'saved forecast ends at the last full day');
+    console.log('PASS', name);
+  } catch(e){ allPass = false; console.log('FAIL', name, '-', e.stack.slice(0, 500)); }
+})();
+
 // The timetable sheet check has its own tests (build/test_sheet.js).
 const sheet = new Promise((done) => require('child_process').execFile(process.execPath, [require('path').join(__dirname, 'test_sheet.js')], (e, out) => { console.log(String(out).trim()); done(!e); }));
 Promise.all([liveRead, offline, sheet]).then(function(all){ const ok = all.every(Boolean);

@@ -233,9 +233,8 @@ fun Modifier.clickableTile(touch: MutableInteractionSource, onClick: () -> Unit)
 @Composable fun Login(act: MainActivity, close: () -> Unit) = Window(close) {
     var text by remember { mutableStateOf("") }; var bad by remember { mutableStateOf(false) }; val focus = remember { FocusRequester() }; val shake = remember { Animatable(0f) }; val go = rememberCoroutineScope(); val hap = LocalHapticFeedback.current; val look = LocalLook.current
     fun send() = act.js("login(${JSONObject.quote(text)})") { if (it == "true") close() else { bad = true; hap.performHapticFeedback(HapticFeedbackType.LongPress); go.launch { for (v in listOf(14f, -11f, 7f, -4f, 0f)) shake.animateTo(v, tween(55)) } } }
-    LaunchedEffect(Unit) { delay(200); runCatching { focus.requestFocus() } }
     Pixel("Your entry number", 30.sp); Plain("There is no password: it only looks up your schedule.", color = look.soft, modifier = Modifier.padding(top = 4.dp, bottom = 14.dp))
-    Field(text, "2026AIB1001", Modifier.graphicsLayer { translationX = shake.value.dp.toPx() }.focusRequester(focus), true, { send() }) { text = it.uppercase().take(12); bad = false }
+    Field(text, "2026AIB1001", Modifier.graphicsLayer { translationX = shake.value.dp.toPx() }.takesFocus(focus, 200), true, { send() }) { text = it.uppercase().take(12); bad = false }
     AnimatedVisibility(bad) { Plain("That entry number isn't in the 2026 batch list. It looks like 2026AIB1001.", 13.sp, look.rose, 600, Modifier.padding(top = 8.dp)) }
     Spacer(Modifier.height(16.dp)); BlockButton("Continue", Modifier.fillMaxWidth(), Grass, Deep) { send() }
 }

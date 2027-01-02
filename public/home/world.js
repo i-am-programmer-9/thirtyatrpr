@@ -24,6 +24,7 @@ settings:  ['....kkkk....','.kk.kssk.kk.','kssksssskssk','.kssssssssk.','..ksskk
 br:        ['.kkk....kkk.','krrrk..kyyyk','krwrk..kywyk','krrrk..kyyyk','.krk....kyk.','..krk..kyk..','...krkkyk...','....kssk....','...kskksk...','..ksk..ksk..','.ksk....ksk.','.kk......kk.'],
 team:      ['kkkkkkkkkkkk','kyyyyyyyyyyk','kkkyyyyyykkk','kykyywwyykyk','kykyywyyykyk','.kkyyyyyykk.','..kkyyyykk..','....kyok....','....kyok....','...kkkkkk...','..knnnnnnk..','..kkkkkkkk..'],
 find:      ['...kkkkk....','..klllllk...','.klwwlllk...','.klwllllk...','.kllllllk...','.kllllllk...','..kllllk....','...kkkkok...','.......kok..','........kok.','.........kok','..........kk'],
+bath:      ['............','...kkkkkk...','..k......k..','.kkkkkkkkkk.','.kllwllllwk.','.kbbbbbbbbk.','.kbwbbbbbbk.','.kbwbbbbbbk.','..kbwbbbbk..','..kbbbbbbk..','..kbbbbbbk..','...kkkkkk...'],
 sun:       ['.....yy.....','.y...yy...y.','..y......y..','....yyyy....','...ywwyyy...','yy.ywyyyy.yy','yy.yyyyyy.yy','...yyyyoo...','....yyoo....','..y......y..','.y...yy...y.','.....yy.....'],
 moon:      ['....www.....','..wwww......','.wwww.......','.www........','wwww........','wwww........','wwww........','wwwww.....w.','.wwwwww.www.','.wwwwwwwwws.','..wwwwwwws..','....wwwss...']
 };
@@ -160,14 +161,28 @@ function look(done){
     var o = j.data && j.data[0]; if(!o || typeof o.vsby !== 'number' || !o.utc_valid) return; seen = { t: Date.parse(o.utc_valid), vis: Math.round(o.vsby * 1609.34), damp: o.relh || 0 }; try { localStorage.setItem(SEEN, JSON.stringify(seen)); } catch(e){} done();
   }).catch(function(){});
 }
-function load(done){
-  if(!data){ try { var c = JSON.parse(localStorage.getItem(KEY)); if(c && c.hourly && c.hourly.time && Date.now() - c.got < 9e5) data = c; } catch(e){} if(data){ look(done); return done(); } }
-  if(Date.now() - asked < 9e5 || (data && Date.now() - data.got < 9e5)) return; asked = Date.now(); look(done);
-  fetch(URL_ + '&current=' + F + '&hourly=' + F, { credentials: 'omit', referrerPolicy: 'no-referrer' }).then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(j){
-    if(!j.hourly || !j.hourly.time) return; data = { got: Date.now(), current: j.current, hourly: j.hourly }; try { localStorage.setItem(KEY, JSON.stringify(data)); } catch(e){} done();
-  }).catch(function(){});   // no weather: the page keeps its plain clear sky
+// A saved forecast can still cover a whole day after its current reading expires.
+var saved, pending = false;
+function temperatures(iso){
+  var h = (data || saved || {}).hourly;
+  if(!h || !h.temperature_2m) return null;
+  var i = h.time.indexOf(iso + 'T00:00'), out = [];
+  if(i < 0) return null;
+  for(var n = 0; n < 24; n++){
+    var v = h.temperature_2m[i + n];
+    if(h.time[i + n] !== iso + 'T' + ('0' + n).slice(-2) + ':00' || typeof v !== 'number' || !isFinite(v)) return null;
+    out.push(v);
+  }
+  return out;
 }
-return { light: light, stars: stars, place: place, days: days, at: at, load: load, bodies: bodies, next: function(){ tried = (tried + 1) % TRY.length; }, live: function(){ tried = 0; } };
+function load(done){
+  if(!data){ try { var c = JSON.parse(localStorage.getItem(KEY)); if(c && c.hourly && c.hourly.time){ saved = c; if(Date.now() - c.got < 9e5) data = c; } } catch(e){} if(data){ look(done); return done(); } }
+  if(Date.now() - asked < 9e5 || (data && Date.now() - data.got < 9e5)) return; asked = Date.now(); look(done);
+  pending = true; fetch(URL_ + '&current=' + F + '&hourly=' + F, { credentials: 'omit', referrerPolicy: 'no-referrer' }).then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(j){
+    pending = false; if(!j.hourly || !j.hourly.time) return done(); data = { got: Date.now(), current: j.current, hourly: j.hourly }; try { localStorage.setItem(KEY, JSON.stringify(data)); } catch(e){} done();
+  }).catch(function(){ pending = false; done(); });   // no weather: the page keeps its plain clear sky
+}
+return { temperatures: temperatures, pending: function(){ return pending; }, light: light, stars: stars, place: place, days: days, at: at, load: load, bodies: bodies, next: function(){ tried = (tried + 1) % TRY.length; }, live: function(){ tried = 0; } };
 })();
 /* The block world on /home-draft-1: the campus as cubes, drawn with plain WebGL2. The data is public/home/campus.json?v=40d506c231,
    made by build/blockworld.py from the team's campus map. At rest it draws the weather at about 25 frames a second,

@@ -43,13 +43,13 @@ import org.json.JSONObject
 const val HOME = "https://thirtyatrpr.web.app/home-draft-1"
 
 /** The screens drawn here. The page still draws the rest. */
-val OWN = listOf("timetable", "attendance", "mess", "exams", "squads", "buses", "settings", "map", "rooms", "findtime", "spectate", "resources", "team", "find", "courses", "person", "hours")
+val OWN = listOf("timetable", "attendance", "mess", "exams", "squads", "buses", "settings", "map", "rooms", "findtime", "spectate", "resources", "team", "find", "courses", "person", "hours", "bath")
 
 private val PLACE = arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION)
 
 /** What the page and the app say to each other. The page's side is build/phone.js. */
 class Bridge(private val act: MainActivity) {
-    @JavascriptInterface fun state(json: String) = act.runOnUiThread { act.day = Day.of(JSONObject(json), act.resources.configuration.smallestScreenWidthDp >= 600); act.day.pane?.let { act.panes[it.id] = it }; act.failed = false }
+    @JavascriptInterface fun state(json: String) = act.runOnUiThread { act.day = Day.of(JSONObject(json), act.resources.configuration.smallestScreenWidthDp >= 600); if (act.day.screen != "bath") act.panes.remove("bath"); act.day.pane?.let { act.panes[it.id] = it }; act.failed = false }
     @JavascriptInterface fun screens() = OWN.joinToString(",") + ",ask,setup,me,slide"
     /** Your character in one of its poses, cut out, for the notifications. */
     @JavascriptInterface fun me(pose: String, url: String) { if (pose in Poster.POSES) runCatching { val f = Poster.file(act, pose); val t = java.io.File(f.path + ".new"); t.writeBytes(Base64.decode(url.substringAfter(','), Base64.DEFAULT)); t.renameTo(f) } }
@@ -64,6 +64,7 @@ class Bridge(private val act: MainActivity) {
     @JavascriptInterface fun numbered(say: String) = act.runOnUiThread { act.saving = false; act.numberSay = say }
     @JavascriptInterface fun googleOut() = act.runOnUiThread { act.googleOut() }
     @JavascriptInterface fun googled(json: String) = act.runOnUiThread { val o = JSONObject(json); act.googled(o.getString("e"), o.getString("say")) }
+    @JavascriptInterface fun bathDone() = act.runOnUiThread { Alarms.bathDone(act) }
     @JavascriptInterface fun plan(json: String) = act.runOnUiThread { Alarms.save(act, json); act.planned++ }
     /** The classes this phone settled by itself, and the ones the page has now taken. */
     @JavascriptInterface fun seen(): String = Attend.tell(act.applicationContext)
@@ -160,7 +161,7 @@ class MainActivity : ComponentActivity() {
     /** A reminder was tapped: its screen opens as soon as the page can. */
     var asksFor by mutableStateOf<String?>(null)
     var fly by mutableStateOf<String?>(null)
-    override fun onNewIntent(i: Intent) { super.onNewIntent(i); i.getStringExtra("open")?.takeIf { Regex("timetable|attendance|exams|news|map/[a-z0-9]{2,12}").matches(it) }?.let { asksFor = it } }
+    override fun onNewIntent(i: Intent) { super.onNewIntent(i); i.getStringExtra("open")?.takeIf { Regex("timetable|attendance|exams|news|bath|map/[a-z0-9]{2,12}").matches(it) }?.let { asksFor = it } }
     lateinit var web: WebView
     private lateinit var home: String
 

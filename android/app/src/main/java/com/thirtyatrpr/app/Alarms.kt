@@ -41,6 +41,11 @@ object Alarms {
     /** After notifications were allowed: only what comes from now on. */
     fun fresh(c: Context) { kept(c).edit().putLong("done", System.currentTimeMillis()).apply(); plan(c); watch(c) }
     fun known(c: Context) = said(c)?.optBoolean("known") ?: false
+    @Synchronized fun bathDone(c: Context) {
+        c.getSystemService(NotificationManager::class.java).cancel(Notices.BATH)
+        val o = said(c) ?: return
+        if (o.remove("bath") != null) { kept(c).edit().putString("plan", o.toString()).commit(); plan(c) }
+    }
     /** A new plan. What changed is told against the last one that knew the timetable. */
     @Synchronized fun save(c: Context, plan: String) {
         val new = runCatching { JSONObject(plan) }.getOrNull() ?: return; val knows = new.optBoolean("known") && new.has("days"); val old = if (knows) runCatching { JSONObject(kept(c).getString("base", null)!!) }.getOrNull() else null
@@ -66,6 +71,9 @@ object Alarms {
     /** Everything to be said, each with its time: the classes, and what Notices has. */
     private fun due(c: Context): List<Due> {
         val l = LEAD * MIN; val all = coming(c); val out = ArrayList(Notices.due(c)); if (Notices.on(c)) all.forEach { x -> out += Due(x.start - l, x.start + MIN) { tell(it, x) }; out += Due(x.start, x.start + 10 * MIN) { begun(it, x) } }
+        if (Notices.on(c)) said(c)?.optJSONObject("bath")?.let { b ->
+            out += Due(b.getLong("t"), b.getLong("until")) { Notices.bath(it, b) }
+        }
         if (Attend.on(c)) all.filter { it.key.isNotEmpty() }.forEach { x -> out += Due(x.end + MIN / 2, x.end + 120 * MIN) { if (Attend.there(it, x.key)) Notices.thanks(it, x) else if (!x.marked) Notices.ask(it, x) } }
         return out
     }

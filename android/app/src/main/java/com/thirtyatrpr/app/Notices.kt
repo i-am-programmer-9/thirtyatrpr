@@ -52,6 +52,16 @@ object Notices {
     private fun big(s: String) = s.replaceFirstChar { it.uppercase() }
 
     /* ---- what is due, and when ---- */
+    const val BATH = 52
+    fun bath(c: Context, b: JSONObject) {
+        val now = at(System.currentTimeMillis()); val day = now.toLocalDate().toString()
+        if (now.hour !in 7..22 || kept(c).getString("bath", "") == day) return
+        val title = b.getString("h"); val text = b.getString("b")
+        val sign = Sign(title, hour(b.getLong("t")), text, "wave", null, icon = icon(c, "bath"))
+        val notice = build(c, "classes", title, text, "bath", null, sign).setTimeoutAfter((b.getLong("until") - System.currentTimeMillis()).coerceAtLeast(MIN))
+        c.getSystemService(NotificationManager::class.java).notify(BATH, notice.build())
+        kept(c).edit().putString("bath", day).apply()
+    }
     fun due(c: Context): List<Due> {
         val o = Alarms.said(c) ?: return emptyList(); val out = ArrayList<Due>(); val l = Alarms.coming(c); val days = o.list("days")
         if (on(c)) days.forEach { d -> val x = LocalDate.parse(d.getString("d")); val eve = ms(x.minusDays(1), 21); val its = l.filter { at(it.start).toLocalDate() == x }

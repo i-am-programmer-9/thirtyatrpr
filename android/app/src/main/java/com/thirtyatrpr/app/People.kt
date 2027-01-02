@@ -196,8 +196,7 @@ private class Busy(val s: Int, val e: Int, val c: Color, val title: String, val 
 
 @Composable private fun NewSquad(act: MainActivity, close: () -> Unit) = Window(close) {
     var text by remember { mutableStateOf("") }; val focus = remember { FocusRequester() }; fun send() { if (text.isNotBlank()) { act.js("squad(${JSONObject.quote(text)})"); close() } }
-    LaunchedEffect(Unit) { delay(200); runCatching { focus.requestFocus() } }
-    Pixel("New squad", 30.sp); Spacer(Modifier.height(12.dp)); Field(text, "Squad name", Modifier.focusRequester(focus), true, ::send, plain = true) { text = it.take(30) }
+    Pixel("New squad", 30.sp); Spacer(Modifier.height(12.dp)); Field(text, "Squad name", Modifier.takesFocus(focus, 200), true, ::send, plain = true) { text = it.take(30) }
     Spacer(Modifier.height(16.dp)); Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { BlockButton("Create") { send() }; BlockButton("Cancel", fill = LocalLook.current.trayFrame, onClick = close) }
 }
 
