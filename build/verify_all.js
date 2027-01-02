@@ -2289,6 +2289,18 @@ allPass &= (function(){
   } catch (e) { allPass = false; console.log('FAIL', name, '-', e.message.slice(0, 400)); }
 })();
 
+(function(){ const name = 'Team: everyone has a character of their own, with or without an entry number';
+  try {
+    const src = fs.readFileSync(path.join(BASE, 'home.js'), 'utf8'), ph = fs.readFileSync(path.join(BASE, 'phone.js'), 'utf8'), team = src.slice(src.indexOf('function crew(){'), src.indexOf('/* ================= on the grass'));
+    assert(!/figure\(/.test(team) && (team.match(/faceImg\(x\.face, true\)/g) || []).length === 2 && (ph.match(/face: face\(x\.face\)/g) || []).length === 2, 'no flat figure left on Team');
+    const page = fs.readFileSync(path.join(BASE, '..', 'public', 'home-draft-1.html'), 'utf8'), data = JSON.parse(page.match(/"data": (\[\[.*?\]\])/)[1]);
+    assert(data.length > 10 && data.every(p => /^2026[A-Z]{2}B\d{4}$/.test(p[2])) && data.find(p => p[0] === 'Bhaswat Das')[2] === '2026MCB1521', 'everybody in Timetable data has their own account: ' + data.filter(p => !p[2]).map(p => p[0]));
+    assert(src.includes('needSkins(l.concat(dataCrew())'), 'the avatars they made themselves are fetched for both lists');
+    const line = n => src.match(new RegExp('\\n(' + n + '[^\\n]*)'))[1], d = new Function('D', 'SHIRT', 'CAPS', 'S', line('var CLOTH') + line('function hash_') + line('function dressed') + 'return dressed;')({ roster: {}, branchNames: {} }, {}, [], { branchNameFromEntry: () => '' });
+    const a = d('name:Varad'), b = d('name:Varad'); assert(JSON.stringify(a) === JSON.stringify(b) && a.shirt !== a.cap && /^#[0-9a-f]{6}$/.test(a.shirt), 'the same person every time');
+    console.log('PASS', name);
+  } catch(e){ allPass = false; console.log('FAIL', name, '-', e.stack.slice(0, 500)); }
+})();
 (function(){ const name = 'Bath: private page, meal breaks, warmest hour and rolling forecast';
   try {
     const rd = f => fs.readFileSync(path.join(BASE, f), 'utf8'), src = rd('home.js'), B = {}; B.window = B;

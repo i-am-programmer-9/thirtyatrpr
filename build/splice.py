@@ -330,6 +330,17 @@ print('wrote', PUB + '/kaizen/index.html', 'size:', len(kz_out))
 # The people in build/team.json are shown in its Team app and written to CONTRIBUTORS.md, so the two always agree.
 _team = json.load(open(BASE + '/build/team.json', 'r', encoding='utf-8'))
 _data_people = [[n, b] for b, n in re.findall(r'<span class="contributor-row-branch">(.*?)</span>.*?<span class="contributor-name-link">(.*?)</span>', site_footer_html)]
+# Each of them by their entry number too, so the Team page shows their own avatar: every word of the name is in the batch list's name, and only one person fits.
+# The label beside a name can be a course (HS113) or a branch as people say it (MnC), so it only helps to choose between two.
+_batch = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'thirty_data.json')))['roster']
+def _entry_of(n, b):
+    b = {'MnC': 'MCB', 'MECH': 'ME'}.get(b, b)
+    m = [e for e, s in _batch.items() if set(n.lower().split()) <= set(s['name'].lower().split())]
+    m = [e for e in m if _batch[e]['branch'] == b] or m
+    exact = [e for e in m if _batch[e]['name'].lower().split() == n.lower().split()]
+    m = exact or m
+    if len(m) != 1: print('Timetable data: no single match for', n, b, m)
+    return m[0] if len(m) == 1 else ''
 home_out = open(BASE + '/build/home_template.html', 'r', encoding='utf-8').read()
 import share
 # Who is on the team, from the one list the database goes by.
@@ -356,7 +367,7 @@ for _ph, _val in [('/*__HOME_CSS__*/', open(BASE + '/build/home.css', 'r', encod
                   ('/*__SHARED_JS__*/', share.home_shared(_read('app3.js'))), ('/*__EMBED_JS__*/', share.home_embed(_read, sub_theme_css)),
                   ('/*__ROLES__*/', share.dashboard_bit(_dash, 'var ROLES = {', '\n};')), ('/*__FAST_OVERLAY__*/', share.dashboard_bit(_dash, 'window.__overlayFast = (function(){', '\n})();')),
                   ('/*__WORLD_JS__*/', open(BASE + '/build/icons.js', 'r', encoding='utf-8').read() + open(BASE + '/build/stars.js', 'r', encoding='utf-8').read() + open(BASE + '/build/sky.js', 'r', encoding='utf-8').read() + open(BASE + '/build/world.js', 'r', encoding='utf-8').read()),
-                  ('/*__TEAM_JSON__*/null', json.dumps({'people': _team['people'], 'data': _data_people}, ensure_ascii=False).replace('</', '<\\/')),
+                  ('/*__TEAM_JSON__*/null', json.dumps({'people': _team['people'], 'data': [[n, b, _entry_of(n, b)] for n, b in _data_people]}, ensure_ascii=False).replace('</', '<\\/')),
                   ('/*__LIVE_OVERLAY_JS__*/', live_overlay_js)]:
     if _ph not in home_out:
         raise SystemExit('splice.py: the home draft is missing ' + _ph + ' — aborting')
